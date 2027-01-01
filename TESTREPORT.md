@@ -1,0 +1,69 @@
+# VokaOrbit – Test- und Auditregister
+
+Statuskonvention V4: PASS (benanntes Kriterium erfüllt), FAIL (Test/Beleg zeigt Abweichung), BLOCKED (Voraussetzung fehlt), UNTESTED (nicht geprüft), N/A (nicht anwendbar). Ein statischer CODE-Befund ist kein Browser-/Geräte-PASS. Keine Abnahme durch reine Dokumentation. Sammlung tatsächlicher Nachweise und noch offener Tests; aktive Befunde/Abnahmen siehe [ROADMAP.md](ROADMAP.md).
+
+## Etappe 1.2 – Dokumentationskonsolidierung
+
+Datum: 2027-01-01. Geprüfte Ausgangsbasis `6668db18f521a16446ccf5038dbbeae2eb34deba`; Git-Tree `0feec0cf23ce34dd453ccd74aed00f1b4843a830`. Keine Runtimeänderung geplant. V4-Standard, Schwerpunkt M01/M02/M09/M10/M12. Tests mit Node 24.24.0, npm 11.21.3 in Linux-Umgebung.
+
+| Test | Soll / tatsächlich geprüft | Status |
+|---|---|---|
+| DOC-01 | Vor Änderung lokaler Git-Tree exakt gleich Remote-Ausgangs-Tree (`git write-tree`) | PASS |
+| DOC-02 | Ausschließlich README/CONTEXT und neue ROADMAP/CHANGELOG/TESTREPORT; Quellcode, Konfiguration, Assets und Lockfile unverändert. Tree-Diff gegen Ausgangsbasis. | PASS |
+| DOC-03 | Verlinkte lokale Dateien existieren, alle ursprünglichen Markdown- und extensionlosen Konzept-/Bugdateien über Roadmap erreichbar; Befund-IDs VO-001–025 eindeutig/durchgängig. | PASS |
+| DOC-04 | `git diff --check` ohne Whitespace-Fehler, `npm run lint` und `npm run build` wiederholt. | PASS |
+| DOC-05 | Keine Wiederholung von ungeprüften Offline-/FSRS-/Backend-Behauptungen im aktiven Kontext bzw. README. Statischer Abgleich mit `fsrs.ts`, `storage-local.ts`, `vite.config.ts` und Paketdateien. | PASS (CODE/DOC) |
+| DOC-06 | Arbeitsablauf auf realem Gerät und Lernregression. Keine Änderung in 1.2; offene Abnahme aus 1.1 bleibt bestehen. | UNTESTED |
+
+### Abgleich der 18 historischen QA-IDs
+
+Quelle: [historischer QA-Bericht](VokaOrbit%E2%80%93QA_%26_Code-Analyse_Report.md) (Mai 2026 laut Dokument). Prüfung am Code der Etappe 1.1/1.2: **Korrektur erkennbar** = alter konkreter Codepfad ist verändert, keine fachliche Laufzeitfreigabe. **Teilweise/offen** = Restproblem oder neuer Beleg; aktiver VO-Befund in ROADMAP. Die früheren vorgeschlagenen Fixes werden nicht ungeprüft erneut angewendet.
+
+| Alt-ID | Gegenwärtiger statischer Befund (Datei/Symbol) | Einordnung / Nacharbeit |
+|---|---|---|
+| 01 | `DeckScreen.handleDeleteDeck` holt cardIds vor Löschung und löscht Quiz-Reviews; Cloze fehlt, keine Transaktion | Teilweise → VO-009 |
+| 02 | `useSettings` enthält funktionale Updater, aber mehrere getrennte Instanzen und Rückgabe aus Updater problematisch | Teilweise → VO-010 |
+| 03 | `useStats` zählt eindeutige `cardId` und begrenzt newCards auf >=0; Due/Overdue zählen Records | Teilweise → VO-012 |
+| 04 | `LearnScreen.gradeTimerRef` Cleanup vorhanden; Review wird nach 850 ms geschrieben, bei frühem Unmount kann Bewertung fehlen | Teilweise → VO-011 |
+| 05 | `DeckScreen`/`CardManagementScreen` nutzen Confirm-Modals; `StatsScreen` Reset verwendet native confirm | Teilweise → VO-019; Android-Verhalten nicht gemessen |
+| 06 | `useSession.submitReview` verschiebt Grade 1 ans Session-Ende; Begrenzung/Neustart/Fälligkeit noch prüfen | Teilweise → VO-013 |
+| 07 | `restoreBackup` IDB-Transaktion für vier Tabellen vorhanden; Cloze fehlt, Settings außerhalb Transaktion | Teilweise → VO-006/008 |
+| 08 | `useStats` bildet neueste Reviews je Karte für Learning/Review | Korrektur erkennbar → VO-012 weiterhin Gesamtstatistik testen |
+| 09 | `audio.getContext` wartet auf `audioCtx.resume()` | Korrektur erkennbar; Gerätesound und Ressourcen in Etappe 7 prüfen |
+| 10 | `useSession.loadSession` try/catch/finally vorhanden; Quiz/Cloze-Hooks ohne entsprechenden Fehlerpfad | Teilweise → VO-025 |
+| 11 | `getDistractors` Fisher-Yates; `useQuizSession` mischt Optionen noch per zufälligem Comparator | Teilweise → VO-015 |
+| 12 | `CardManagementScreen` nutzt `useState<Card | null>` | Korrektur erkennbar; Edit-/Persistenztest offen |
+| 13 | `LearnScreen.StatCount` setzt Anzeige bei value=0 zurück | Korrektur erkennbar; Timer-/Device-Test später |
+| 14 | `QuizScreen.handleRestart` leert History explizit | Korrektur erkennbar; wiederholte Sessions in VO-015 prüfen |
+| 15 | `isValidBackup` prüft vier Arrays; keine vollständige Einzelobjekt-/Schema-/Referenz-/Settings-Validierung | Teilweise → VO-008 |
+| 16 | `getDueCards` fragt relevante IDs per `anyOf`, nicht alle Reviews; weitere Statistik-/Quiz-/Cloze-Queries profilieren | Korrektur erkennbar → VO-022 |
+| 17 | `getLevelData` begrenzt XP nach unten und Schleife bei Level 999; nicht-finite Werte/inkonsistente XP bei Import separat prüfen | Teilweise → VO-008/010 |
+| 18 | `TextImport` begrenzt Preview auf 500 Karten, aber erst nach Parsing kompletter Eingabe; leere Felder/Längen nicht geprüft | Teilweise → VO-018 |
+
+Diese 18 Zuordnungen sind statische Codeprüfung der konkret gemeldeten Ursachen; keine vollständige App-, Security-, UI- oder Modul-Vollprüfung.
+
+## Etappe 1.1 – übernommene technische Nachweise
+
+Commit `6668db18f521a16446ccf5038dbbeae2eb34deba` / 2027-01-01. Node 24.24.0, npm 11.21.3, Vite 6.4.6. Runtime- und Abhängigkeitsbaum bleiben in 1.2 unverändert; vorherige HTTP-/Install-Belege gelten für dieselben betreffenden Dateien. Noch keine Android-/Browser-Abnahme.
+
+| Test | Befehl / Ergebnis | Status |
+|---|---|---|
+| BASE-01 | `npm ci --no-audit --no-fund`: 620 Pakete; Lock-SHA256 unverändert `98e30a93aea06c4056643814c5a854f413b15cf84228aebec7ffefb88610e853` | PASS |
+| BASE-02 | `npm run lint` (tsc --noEmit), Exit 0; im Altstand fehlten React-Typen, nach Installation redundanter Launch-Vergleich korrigiert | PASS |
+| BASE-03 | `npm run build`, Exit 0; PWA-Dateien generiert | PASS |
+| BASE-04 | `npm run dev -- --host 127.0.0.1 --strictPort`; Vite ready, HTTP-Index mit `/src/main.tsx` | PASS (HTTP) |
+| BASE-05 | `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort`; HTML, JS, CSS, Manifest, SW-Registrierung HTTP 200 | PASS (HTTP) |
+| BASE-06 | Playwright-Smoke-Test blockiert: lokales Chromium-Binary fehlt | BLOCKED |
+| BASE-07 | S23, schwächere Android-Geräte, S26, echter Offline-/Update-/Daten-Roundtrip | UNTESTED |
+
+Produktionsbuild 1.1: JS 1070.95 kB (gzip 318.85 kB), CSS 115.14 kB (gzip 18.00 kB); Warnung Chunk >500 kB, CSS-Import-Reihenfolge (Google-Font). npm warnte zu veralteten transitiven Paketen und Install-Scripts. Kein Security-Audit durchgeführt; keine Performance-/Offline-Freigabe.
+
+## Nächste praktische Abnahme (offen)
+
+Nur in separatem Testprofil/Origin, nicht mit echten Lerndaten. Keine Browserdaten löschen. Diese Schritte sind Testvorschläge; Resultate nach Test separat dokumentieren.
+
+- MOB-01 S23/Chrome: Start und Orbit, Profil, Einstellungen, Wechsel Orbit/Train/Stats, Rücknavigation; keine überdeckten Bedienelemente bei 360 CSS-px, kein weißer/leerer Screen.
+- MOB-02 temporäres Deck und einfache Testkarten anlegen; Textimport-Vorschau, Karteikarten-Review, Quiz/Cloze soweit verfügbar; danach Reload und Daten zählen (bekannte Abbruch-/Backup-Risiken separat).
+- PWA-01 nach Etappe 1.3: Installation, passende Icons, Offline-Reopen, Online-Update, gleicher Origin, Daten erhalten; getrennt von Dev-Server prüfen. Netzwerk- und Font-Fallback, keine Schlüssel im Client.
+- DAT-01 nach Etappe 2: synthetische Fixtures incl. Reviews aller drei Modi; vollständiger Export, Restore, v1/v2, fehlerhafte Struktur und zweimal identischer Merge, kein Datenverlust und keine falsche Zuordnung.
+- PERF-01 nach Messplanung: identischer Build/Workload, S23 und konkrete schwächere Hardware (TBD), Framezeit p95 und Startzeit, 60s Lernfluss, Speichertrend und Sichtbarkeit; Zielwerte aus CONTEXT, noch keine Messung.

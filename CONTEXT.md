@@ -1,41 +1,26 @@
-# VokaOrbit – Projektkontext (V4)
+# VokaOrbit – aktueller Projektvertrag (V4)
 
-Stand: 2027-01-01 · Etappe 1.1 – Start-/Build-Grundlage · Kandidat, keine Gerätefreigabe.
-Ausgangsbasis: `main` / `998e2946c3e764bfc1b586b191053f53c2894a76` (60 Dateien, Blob-Hashes geprüft).
-Profil: Standard (V4); für Datenmigrationen/Restore risikogerecht strengere Prüfung.
+Stand: 2027-01-01 · Etappe 1.2 – Dokumentation/Planung · Kandidat, keine Produkt-/Gerätefreigabe. Basis der Etappe: `6668db18f521a16446ccf5038dbbeae2eb34deba`; ursprünglicher main-Stand `998e2946c3e764bfc1b586b191053f53c2894a76`.
 
-## Produkt und Schutz
-Offline-First Vokabeltrainer ohne Pflichtkonto oder externe Datenbank. Vorhandenes Orbit-Design, Decks, Karten, Texteingabe/KI-Prompt, Karteikarten-, Quiz- und Lückentextmodus, XP/Level/Streaks, lokale Einstellungen und Backup-Formate erhalten. Keine ungefragten Frameworkwechsel oder neuen Backend-Abhängigkeiten.
+## Produkt, Schutz, Nicht-Ziele
+Mobile-First Offline-Vokabeltrainer ohne Pflichtkonto oder externe Datenbank. Schützen: eigenständiges Orbit-Design/Emotionen/Animationen, Decks, Karten, Texteingabe/externe KI-Prompts, Karteikarten-, Quiz- und Lückentextmodus, XP/Level/Streaks, lokale Einstellungen und Backup-Formate. Offline-/PWA-Ziel ist nicht vollständig abgenommen. Keine ungefragten Frameworkwechsel, Backend-Anbindung, Quelldatei-/Assetlöschung, Datenmigration oder Online-Automatik. Supabase/Kotlin in alten Beispiel-Guidelines und Telegram in Strategiepapier sind nicht Teil des tatsächlichen Stacks.
 
-- Haupttestgerät: Samsung Galaxy S23; ältere/schwächere Android-Geräte ausdrücklich einbeziehen; S26 Ultra und Laptop ergänzend.
-- Zielwerte (noch ungemessen): Standard 60 FPS bei normalen Interaktionen, Eco möglichst stabil 30 FPS, Breite ab 360 CSS-Pixeln, sparsame Hintergrundaktivität, reduzierte Bewegung. Eco/Standard/Ultra sollen nur Effekte, nicht Lernregeln oder Datensicherheit verändern. Konkrete schwächere Referenzhardware noch TBD.
-- Stack: React 19, TypeScript 5.8, Vite 6, Tailwind 4, Motion, Dexie/IndexedDB, PWA; tatsächlich aufgelöste Versionen in `package-lock.json`. Keine bestehenden Runtime-Abhängigkeitsbereiche geändert; neue Lockdatei basiert auf erster frischer Auflösung der vorhandenen Bereiche. Node 24.24.0/npm 11.21.3 in dieser Prüfung; weitere Node-/Browser-Versionen offen.
-- Persistenz: `VokaOrbitDB` Schema 4 (decks, cards, reviews, quizReviews, clozeReviews); `vokaorbit_settings_v2` in LocalStorage. Origin beachten; kein Datenmodellwechsel in Etappe 1.1.
-- Arbeitsweise: ConnectionGuide und V4-Core, kleine geprüfte Schritte, Rückfall über Basiscommit, keine Freigabe ohne passende Tests. M01/M02/M07/M09/M10/M12 aktiv; M04/M08 bei Backup-/Offline-Arbeiten vertiefen.
+## Technische Zuständigkeiten (Ist, keine Sollbehauptung)
+- React 19, TypeScript 5.8, Vite 6, Tailwind 4, Motion, Dexie/IndexedDB, PWA; genau aufgelöste Pakete in `package-lock.json` (geprüft mit Node 24.24.0/npm 11.21.3).
+- `src/App.tsx`: View-/Navigationszustand, Profil, Theme. `src/screens/` Ansicht; `src/components/` UI, Hints, Motion und Textimport; `src/hooks/` Lernsession, Settings und Statistik; `src/core/` Storage, Scheduler, Quiz/Cloze, Backup, Audio; `src/design/tokens.ts` und `src/index.css` Design. Kein Backend im aktuellen Code.
+- `VokaOrbitDB` Schema 4: `decks`, `cards` (deckId), `reviews`, `quizReviews`, `clozeReviews` (cardId). Review-Grade 1–4, Zeitwerte Millisekunden, Intervalle Tage. Settings getrennt unter `vokaorbit_settings_v2` in LocalStorage; mehrere Hook-Owner aktuell Risiko VO-010. Backup v1/v2 ohne Cloze-Reviews (VO-006). Origin beachten, keine echte Nutzerdaten für Tests. Zeitgesteuerter eigener Interval-/Ease-Scheduler, noch kein vollständiges FSRS.
+- Lokale Startwege: `npm ci`, `npm run dev`, `npm run lint`, `npm run build`, `npm run preview`. Dev-Adresse Port 3000, Preview ggf. andere Origin. Kein direktes `file://`-Öffnen der Vite-Quell-HTML versprechen.
 
-## Letzte Änderung und Nachweise
-- `dev` nutzt Vite statt fehlender `server.ts`; React-19-Typen als Dev-Abhängigkeiten, Lockfile und `.gitignore` ergänzt.
-- `App.tsx`: ausschließlich nicht erreichbaren Launch-Aktivzustand an der nur außerhalb von Lern-/Launch-Screens sichtbaren Navigation als `false` ausgedrückt. Keine sichtbare Verhaltensänderung beabsichtigt.
-- README: Installation mit `npm ci`; Start, Build, Preview und Origin-Grenze erläutert.
+## Geräte und Qualitätsziele
+- **Samsung Galaxy S23 primär**, ältere/schwächere Android-Geräte verpflichtend berücksichtigen; S26 Ultra/Laptop ergänzend. Schwache Referenzhardware und Browser-Mindestversion noch offen (TBD). Ziel: Breite ab 360 CSS-px, Touch und Tastatur, reduzierte Bewegung, sparsame Hintergrundarbeit.
+- Zielwerte (noch ungemessen): Standard 60 FPS bei normaler Interaktion, Eco möglichst stabil 30 FPS, Ultra für zusätzliche Effekte. Profile verändern ausschließlich visuelle Komplexität/Ressourcenverbrauch, niemals Lernregeln oder Datensicherheit. Messziele und Workloads in Etappe 7 konkretisieren; kein Leistungstest behauptet.
 
-| Prüfkriterium | Beleg / Ergebnis | Status |
-|---|---|---|
-| AC-1 Saubere Installation | `npm ci --no-audit --no-fund` erfolgreich; 620 Pakete; Lock-SHA256 unverändert `98e30a93aea06c4056643814c5a854f413b15cf84228aebec7ffefb88610e853` | PASS |
-| AC-2 Typprüfung | `npm run lint` (tsc --noEmit), Exit 0; vorher Fehler wegen fehlender Typen; danach redundanter Launch-Vergleich korrigiert | PASS |
-| AC-3 Produktionsbuild | `npm run build`, Vite 6.4.6, Exit 0; PWA-Dateien generiert | PASS |
-| AC-4 Dev-Start | `npm run dev -- --host 127.0.0.1 --strictPort`; Vite ready, HTTP-Index mit `/src/main.tsx` | PASS (HTTP) |
-| AC-5 Preview | `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort`; HTML, JS, CSS, Manifest, SW-Registrierung HTTP 200 | PASS (HTTP) |
-| AC-6 Browser-Render/Android | Browser-Smoke-Test blockiert: lokales Chromium-Binary fehlt; kein S23- oder schwächerer Gerätetest erfolgt | BLOCKED |
-| AC-7 Regression/Offline | Keine fachlichen Funktionen verändert; vollständiger UI-, Daten- und Offline-Test noch nicht durchgeführt | UNTESTED |
+## Arbeitsweise und Kontext
+Profil V4 Standard, für Datenmigration/Restore höhere Prüftiefe. Nutzerfreigabe für nächsten kohärenten Schritt; Risiken, Alternativen, Kriterien, Tests und Rückfall. Keine Testdaten auf produktiver Origin. V4-Core + diese Datei + betroffener Abschnitt der ROADMAP/Fachquelle + tatsächlicher Git-Code genügen als Einstieg. Aktive Module M01/M02/M07/M09/M10/M12, M04/M08 bei Daten/Offline vertiefen; nur relevante Module gezielt laden. Die mitgegebene V4-ZIP ist keine Runtime-Abhängigkeit.
 
-Build: JS 1070.95 kB (gzip 318.85 kB), CSS 115.14 kB (gzip 18.00 kB); Warnung Chunk >500 kB; CSS-Import-Reihenfolgewarnung für externe Google-Schrift. npm warnt zu veralteten transitiven Paketen und Install-Scripts; kein Security-Audit durchgeführt. Keine Behauptung vollständiger Offline- oder Regression-Freigabe.
+- [ROADMAP.md](ROADMAP.md): einziges aktives Backlog (Prioritäten, Etappen, stabile VO-IDs, Abnahme, Fachquellen); keine alten Vorschläge blind integrieren.
+- [CHANGELOG.md](CHANGELOG.md): kompakte Historie. [TESTREPORT.md](TESTREPORT.md): prüfbare Nachweise; Evidenz nicht in mehreren Dateien duplizieren.
+- [README.md](README.md): Einstieg, Start und Verweise. Historische [ConnectionGuide-Dokumente](ROADMAP.md#fachquellen-und-bestehende-planung-unver%C3%A4ndert) und übrige Fachdateien bleiben erhalten; bei Widerspruch aktueller Vertrag und verifizierter Code vor historischen Beispielplänen.
 
-## Offene Befunde und Reihenfolge
-1. Etappe 1.2: bestehende Planung konsolidieren; aktuelle CONTEXT als Anker fortführen, Roadmap/Changelog/Testreport bei Bedarf getrennt. Historie erhalten.
-2. Etappe 1.3: PWA-Icons, externe Schrift, Client-API-Key-Konfiguration, echte Offline-/Update-/Origin-Prüfung.
-3. Etappe 2: Backup ignoriert clozeReviews; Mehrfach-Merge dupliziert Daten, Merge nicht atomar; Löschpfade lassen Cloze-Reviews zurück. Validierung, Altformat, negative Fälle und Transaktion/Rollback prüfen.
-4. Etappe 3: zentraler Settings-/XP-State, Review-Speicherung, Zählerdefinitionen.
-5. Etappe 4–5: aktueller Scheduler FSRS-ähnlich, nicht vollständiges FSRS; Quiz-/Cloze-/Karteikartenlogik, Mehrwort-/Unicode-Eingabe und Restkarten, Abbruch/Recovery.
-6. Etappe 6–9: Mobile UX, Design/Motion-Performance nach Messung (Bundle/Start/Framezeiten), Lernfeatures, Produktreife. Keine Implementierung der Leistungsprofile in 1.1.
-
-Nächste Abnahme: Desktop- oder S23-Smoke-Test (Start, Orbit, Navigation, temporäres Testdeck, Reload). Für Tests keine echten Lerndaten löschen; getrennte Origin/Testprofil verwenden. Danach nächste Etappe. Git-Stand der Ausgangsbasis nicht überschreiben, bis Kandidat geprüft.
+## Letzter Stand und nächste Etappe
+Etappe 1.1: Installation, Typprüfung, Build, Dev/Preview-HTTP erfolgreich; Browser-/Android-/Offline-Prüfung offen. Etappe 1.2: nur Dokumente, Quell- und Abhängigkeitsstand geschützt. Alle offenen Befunde liegen in ROADMAP. Nächster Schritt **1.3a**: ungenutzte Client-Key-Konfiguration im Build prüfen und minimal entschärfen (VO-004), mit Dummy-Wert-/Build-Test; danach lokale PWA-Assets/Fonts und Offline-Abnahme. Kein Produktionsmerge ohne vereinbarte Abnahme. Bestehenden Lernfortschritt vor Updates schützen; Backup-Risiken (VO-006–009) vor weiteren Features beseitigen. Geräteabnahme: isolierte Origin/Testprofil, temporäres Deck, Navigation und Reload; kein Import/Löschen echter Daten für Tests.

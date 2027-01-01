@@ -1,6 +1,6 @@
 # VokaOrbit - Offline-First Vokabeltrainer
 
-VokaOrbit ist ein moderner Vokabeltrainer, der komplett offline funktioniert und den FSRS-Algorithmus (Free Spaced Repetition Scheduler) nutzt, um deinen Lernerfolg zu maximieren.
+VokaOrbit ist ein Mobile-First-Vokabeltrainer mit Orbit-Design und lokaler Datenhaltung. Die App verwendet derzeit einen eigenen FSRS-ähnlichen Spaced-Repetition-Scheduler (kein vollständiges FSRS). Das Ziel ist die vollständig offline nutzbare Lern-App ohne Pflichtkonto; PWA-Installation und Offline-Updates sind noch nicht vollständig abgenommen.
 
 ## Starten des Projekts
 
@@ -17,10 +17,8 @@ VokaOrbit ist ein moderner Vokabeltrainer, der komplett offline funktioniert und
 
    TypeScript-Prüfung: `npm run lint`. Produktionsbuild: `npm run build`, anschließend `npm run preview`. Der Preview-Server kann eine andere Origin verwenden; lokale Lerndaten sind an die Browser-Origin gebunden.
 
-   Entwicklungsstand, Testnachweise und nächste Etappe: [CONTEXT.md](CONTEXT.md).
-
 3. **PWA nutzen:**
-   Die App ist als Progressive Web App (PWA) konzipiert. Nach dem ersten Laden im Browser kann sie über das "Installieren"-Icon (meist in der Adressleiste) als App auf dem Desktop oder Smartphone gespeichert werden und funktioniert danach komplett ohne Internetverbindung.
+   Die App ist als PWA konzipiert. Installation und Offline-Nutzung hängen vom Browser, einer geeigneten Origin und den noch offenen PWA-Prüfungen ab. Den Browser-Speicher nicht löschen und die Origin nicht ungeprüft wechseln: IndexedDB/LocalStorage enthalten die Lerndaten. Die Quell-`index.html` ist keine direkt per Datei-URL startbare Standalone-App. Der aktuelle Backup-Export hat bekannte Einschränkungen (siehe ROADMAP).
 
 ## Erste Schritte
 
@@ -41,6 +39,17 @@ VokaOrbit ist ein moderner Vokabeltrainer, der komplett offline funktioniert und
 3. **Lernen:**
    - Klicke auf dein Deck im Dashboard.
    - Nutze die Orbit-Karten: "Aufdecken" zeigt die Lösung.
-   - Bewerte deinen Lernerfolg (Nochmal, Schwer, Gut, Leicht). Der Algorithmus berechnet automatisch den nächsten optimalen Zeitpunkt für die Wiederholung.
+   - Bewerte deinen Lernerfolg (Nochmal, Schwer, Gut, Leicht). Der Scheduler berechnet den nächsten Wiederholungszeitpunkt anhand der Bewertung und der bisherigen Lernintervalle.
 
 Viel Erfolg beim Lernen im Orbit! 🚀
+
+## Entwicklung nach V4
+
+| Datei | Zweck |
+|---|---|
+| [CONTEXT.md](CONTEXT.md) | Aktueller Projektvertrag, Stack, Schutz, nächster Schritt |
+| [ROADMAP.md](ROADMAP.md) | Aktive Etappen, Befundregister und alle bisherigen Fachquellen |
+| [CHANGELOG.md](CHANGELOG.md) | Deltas der Entwicklung |
+| [TESTREPORT.md](TESTREPORT.md) | Tatsächliche Tests, statische Befunde, offene Abnahmen |
+
+Die bestehenden Fachkonzepte und Fehleranalysen bleiben erhalten und sind über die Roadmap auffindbar. Für neue Aufgaben zuerst Kontext und relevante Roadmap-Etappe lesen, dann tatsächlichen Code und betroffene Fachreferenz prüfen. Haupttestgerät: Galaxy S23; ältere/schwächere Android-Geräte werden ausdrücklich berücksichtigt.
