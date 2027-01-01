@@ -15,7 +15,7 @@ interface PendingXP { amount: number; label: string; key: number; isNegative?: b
 
 export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () => void }) {
   const { settings, gainXP, spendXP, incrementStreak } = useSettings();
-  const { currentCard, isFinished, isLoading, sessionStats, submitReview, resetSession } = useSession(deckId);
+  const { currentCard, isFinished, isLoading, error, sessionStats, submitReview, resetSession } = useSession(deckId);
 
   const [phase, setPhase] = useState<LearnPhase>('card');
   const [isFlipped, setIsFlipped] = useState(false);
@@ -191,6 +191,13 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
       </div>
     );
   }
+
+  if (error) return (
+    <div role="alert" className="glass-card p-6 space-y-4 text-center">
+      <p className="text-red-400 font-semibold">{error}</p>
+      <button onClick={onBack} className="min-h-11 w-full rounded-xl bg-white/10 text-white">Zurück zum Orbit</button>
+    </div>
+  );
 
   /* ──────────────── FINISHED ──────────────── */
   if (isFinished || !currentCard) {

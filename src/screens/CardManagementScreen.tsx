@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Card } from '../core/storage-local';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { addCardsToDeck, deleteCardCascade } from '../core/data-integrity';
+import { latestReviewsByCard } from '../core/review-state';
 import { ArrowLeft, Trash2, Edit2, X, Check, Plus } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -11,15 +13,27 @@ export function CardManagementScreen({ deckId, onBack }: { deckId: number, onBac
     const cardIds = cardList.map(c => c.id).filter((id): id is number => id !== undefined);
     const reviews = await db.reviews.where('cardId').anyOf(cardIds).toArray();
     
+    const latest=latestReviewsByCard(reviews);
     return cardList.map(card => ({
       ...card,
-      review: reviews.find(r => r.cardId === card.id)
+      review: card.id === undefined ? undefined : latest.get(card.id)
     }));
   }, [deckId]);
   
   const [editingCard, setEditingCard] = useState<Card | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
+  const operationRef=useRef(false);
+  const [operationBusy,setOperationBusy]=useState(false);
+  const [operationError,setOperationError]=useState<string|null>(null);
+  const runOperation=async(action:()=>Promise<void>)=>{
+    if(operationRef.current) return;
+    operationRef.current=true; setOperationBusy(true); setOperationError(null);
+    try { await action(); }
+    catch(error) { setOperationError(error instanceof Error ? error.message : 'Datenbankvorgang fehlgeschlagen.'); }
+    finally { operationRef.current=false; setOperationBusy(false); }
+  };
+
   
   const [editFront, setEditFront] = useState('');
   const [editBack, setEditBack] = useState('');
@@ -36,10 +50,10 @@ export function CardManagementScreen({ deckId, onBack }: { deckId: number, onBac
   const todayMs = today.getTime();
 
   const handleDeleteCard = async (id: number) => {
-    await db.cards.delete(id);
-    await db.reviews.where('cardId').equals(id).delete();
-    await db.quizReviews.where('cardId').equals(id).delete();
-    setConfirmDelete(null);
+    await runOperation(async()=>{
+      await deleteCardCascade(id,deckId);
+      setConfirmDelete(null);
+    });
   };
 
   const handleStartEdit = (card: Card) => {
@@ -66,20 +80,21 @@ export function CardManagementScreen({ deckId, onBack }: { deckId: number, onBac
   const handleAddCard = async () => {
     if (!newFront || !newBack) return;
     
-    await db.cards.add({
-      deckId,
-      front: newFront,
-      back: newBack,
-      exampleFront: newExFront,
-      exampleBack: newExBack,
-      createdAt: Date.now()
-    });
+    await runOperation(async()=>{
+      await addCardsToDeck(deckId,[{
+        front: newFront,
+        back: newBack,
+        exampleFront: newExFront,
+        exampleBack: newExBack,
+        createdAt: Date.now()
+      }]);
     
-    setNewFront('');
-    setNewBack('');
-    setNewExFront('');
-    setNewExBack('');
-    setShowAddModal(false);
+      setNewFront('');
+      setNewBack('');
+      setNewExFront('');
+      setNewExBack('');
+      setShowAddModal(false);
+    });
   };
 
   return (
@@ -120,7 +135,7 @@ export function CardManagementScreen({ deckId, onBack }: { deckId: number, onBac
           <motion.button 
             whileHover={{ scale: 1.1, rotate: 90 }}
             whileTap={{ scale: 0.9 }}
-            onClick={() => setShowAddModal(true)}
+            onClick={() => { setOperationError(null); setShowAddModal(true); }}
             className="p-4 bg-orbit-purple text-white rounded-2xl shadow-2xl shadow-orbit-purple/40 hover:bg-orbit-indigo transition-all border border-white/20 flex"
           >
             <Plus size={28} />
@@ -216,7 +231,7 @@ export function CardManagementScreen({ deckId, onBack }: { deckId: number, onBac
                 <motion.button 
                   whileHover={{ scale: 1.2, color: '#EF4444' }}
                   whileTap={{ scale: 0.9 }}
-                  onClick={() => setConfirmDelete(card.id!)}
+                  aria-label="Karte löschen" onClick={() => { setOperationError(null); setConfirmDelete(card.id!); }}
                   className="p-3 text-slate-500 transition-colors bg-white/5 rounded-xl border border-white/5"
                 >
                   <Trash2 size={20} />
@@ -247,7 +262,7 @@ export function CardManagementScreen({ deckId, onBack }: { deckId: number, onBac
         <motion.button 
           whileHover={{ scale: 1.05, y: -3 }}
           whileTap={{ scale: 0.92 }}
-          onClick={() => setShowAddModal(true)}
+          onClick={() => { setOperationError(null); setShowAddModal(true); }}
           className="flex items-center gap-3 px-7 py-3.5 bg-violet-600/90 backdrop-blur-2xl text-white rounded-full shadow-2xl shadow-violet-900/60 border border-violet-400/20 font-black uppercase tracking-[0.15em] text-[10px]"
         >
           <Plus size={16} />
@@ -344,7 +359,7 @@ export function CardManagementScreen({ deckId, onBack }: { deckId: number, onBac
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setShowAddModal(false)}
+              onClick={() => { if (!operationRef.current) setShowAddModal(false); }}
               className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
             />
             <motion.div 
@@ -355,7 +370,7 @@ export function CardManagementScreen({ deckId, onBack }: { deckId: number, onBac
             >
               <div className="flex justify-between items-center mb-8">
                 <h3 className="text-xl font-black text-white uppercase tracking-tight">Neue Vokabel</h3>
-                <button onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-white transition-colors">
+                <button onClick={() => { if (!operationRef.current) setShowAddModal(false); }} className="text-slate-400 hover:text-white transition-colors">
                   <X size={24} />
                 </button>
               </div>
@@ -404,9 +419,10 @@ export function CardManagementScreen({ deckId, onBack }: { deckId: number, onBac
                   </div>
                 </div>
 
+                {operationError && <p role="alert" className="text-red-400 text-sm">{operationError}</p>}
                 <button 
                   onClick={handleAddCard}
-                  disabled={!newFront || !newBack}
+                  disabled={operationBusy || !newFront || !newBack}
                   className="w-full bg-orbit-purple hover:bg-orbit-indigo disabled:opacity-50 disabled:cursor-not-allowed text-white font-black py-5 rounded-2xl shadow-xl shadow-orbit-purple/20 transition-all uppercase tracking-[0.2em] mt-4"
                 >
                   Hinzufügen
@@ -425,7 +441,7 @@ export function CardManagementScreen({ deckId, onBack }: { deckId: number, onBac
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setConfirmDelete(null)}
+              onClick={() => { if (!operationRef.current) setConfirmDelete(null); }}
               className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
             />
             <motion.div 
@@ -435,19 +451,20 @@ export function CardManagementScreen({ deckId, onBack }: { deckId: number, onBac
               className="relative w-full max-w-sm glass-card p-6"
             >
               <h3 className="text-xl font-black text-white uppercase tracking-tight mb-4">Karte löschen</h3>
-              <p className="text-slate-400 text-sm mb-6">Diese Karte wirklich löschen?</p>
+              <p className="text-slate-400 text-sm mb-6">Diese Karte und ihre Lernfortschritte aller drei Modi wirklich löschen?</p>
+              {operationError && <p role="alert" className="text-red-400 text-sm">{operationError}</p>}
               <div className="flex gap-3">
-                <button 
-                  onClick={() => setConfirmDelete(null)}
+                <button disabled={operationBusy}
+                  onClick={() => { if (!operationRef.current) setConfirmDelete(null); }}
                   className="flex-1 py-3 rounded-xl text-slate-400 font-bold uppercase text-xs tracking-wider bg-white/5 hover:bg-white/10 transition-all"
                 >
                   Abbrechen
                 </button>
                 <button 
-                  onClick={() => handleDeleteCard(confirmDelete)}
+                  disabled={operationBusy} onClick={() => handleDeleteCard(confirmDelete)}
                   className="flex-1 py-3 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-400 font-black uppercase text-xs tracking-wider border border-red-500/30 transition-all"
                 >
-                  Löschen
+                  {operationBusy ? "Löscht…" : "Löschen"}
                 </button>
               </div>
             </motion.div>

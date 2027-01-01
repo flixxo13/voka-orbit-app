@@ -1,6 +1,6 @@
-import { db, type Card, type QuizReview } from './storage-local';
-import { calculateNextReview } from './fsrs';
-import { latestReview, latestReviewsByCard } from './review-state';
+import { db, type Card } from './storage-local';
+import { saveReview } from './data-integrity';
+import { latestReviewsByCard } from './review-state';
 
 export async function getQuizCards(deckId?: number, limit: number = 20) {
   const allDecks = await db.decks.toArray();
@@ -58,26 +58,5 @@ export async function getDistractors(card: Card, count: number = 2): Promise<str
 }
 
 export async function submitQuizReview(cardId: number, grade: number) {
-  const existingReview = latestReview(await db.quizReviews.where('cardId').equals(cardId).toArray());
-  
-  const nextReview = calculateNextReview(
-    grade,
-    existingReview?.interval,
-    existingReview?.ease
-  );
-
-  const review: QuizReview = {
-    cardId,
-    grade,
-    reviewedAt: Date.now(),
-    nextDueAt: nextReview.nextDueAt,
-    interval: nextReview.nextInterval,
-    ease: nextReview.nextEase
-  };
-
-  if (existingReview?.id) {
-    await db.quizReviews.update(existingReview.id, review);
-  } else {
-    await db.quizReviews.add(review);
-  }
+  await saveReview('quizReviews', cardId, grade);
 }

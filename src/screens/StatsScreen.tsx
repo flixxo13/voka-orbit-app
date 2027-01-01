@@ -1,5 +1,6 @@
 import { useGlobalStats, useDetailedCardStats } from '../hooks/useStats';
 import { db } from '../core/storage-local';
+import { inspectDataIntegrity, type IntegrityReport } from '../core/data-integrity';
 import { exportBackup, parseBackupFile, restoreBackup, mergeBackup } from '../core/backup';
 import type { VokaOrbitBackup } from '../core/backup';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -230,6 +231,7 @@ export function StatsScreen({ theme = 'dark', onToggleTheme }: { theme?: 'dark' 
       === END DEBUG === */}
       {/* ── Backup & Restore ── */}
       <BackupSection isLight={isLight} />
+      <IntegritySection isLight={isLight} />
 
     </div>
   );
@@ -460,4 +462,33 @@ function BackupSection({ isLight }: { isLight: boolean }) {
       </div>
     </div>
   );
+}
+
+/** Manual, read-only diagnostic: no full scan on every screen render or on startup. */
+function IntegritySection({isLight}:{isLight:boolean}) {
+  const [report,setReport]=useState<IntegrityReport|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState<string|null>(null);
+  const check=async()=>{
+    setBusy(true);setError(null);setReport(null);
+    try { setReport(await inspectDataIntegrity()); }
+    catch { setError('Datenprüfung konnte nicht abgeschlossen werden.'); }
+    finally { setBusy(false); }
+  };
+  return <section className={`${isLight?'light-glass-card':'glass-card'} p-5 space-y-3`}>
+    <h3 className="font-bold">Datenintegrität</h3>
+    <p className="text-xs opacity-70">Prüft Verknüpfungen zwischen Decks, Karten und Lernständen. Es werden keine Daten geändert.</p>
+    <button disabled={busy} onClick={check} className="min-h-11 w-full rounded-xl bg-orbit-purple text-white font-bold text-sm disabled:opacity-50">{busy?'Prüft…':'Daten prüfen'}</button>
+    <div role="status" aria-live="polite" className="space-y-2 text-sm">
+      {error && <p className="text-red-400">{error}</p>}
+      {report && (report.total===0 ? <p className="text-emerald-500">Keine fehlenden Verknüpfungen gefunden.</p> : <>
+        <p className="text-amber-500 font-bold">{report.total} betroffene Datensätze gefunden.</p>
+        <p>Karten ohne Deck: {report.cardsWithoutDeck}</p>
+        <p>Karten-Reviews: {report.reviewsWithoutCard.reviews+report.reviewsWithOrphanCard.reviews}</p>
+        <p>Quiz-Reviews: {report.reviewsWithoutCard.quizReviews+report.reviewsWithOrphanCard.quizReviews}</p>
+        <p>Lückentext-Reviews: {report.reviewsWithoutCard.clozeReviews+report.reviewsWithOrphanCard.clozeReviews}</p>
+        <p className="text-xs opacity-80">Nichts wurde gelöscht. Ein normales Backup kann bei fehlenden Verknüpfungen scheitern. Bitte vorhandene Sicherungen behalten und keine vollständige Wiederherstellung ohne vorherige Prüfung durchführen.</p>
+      </>)}
+    </div>
+  </section>;
 }

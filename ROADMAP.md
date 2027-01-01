@@ -1,6 +1,6 @@
 # VokaOrbit – kumulative Entwicklungsroadmap
 
-Stand: 2027-01-01 · Basis: `6679e1ba434e5252a24299047c1bf305fecb431e` (Etappe 2.1a+b). Diese Datei ist das einzige aktive Backlog. [CONTEXT.md](CONTEXT.md) enthält den aktuellen Projektvertrag, [TESTREPORT.md](TESTREPORT.md) die Nachweise. Alte Fachkonzepte bleiben unverändert und werden gezielt konsultiert. Ihre Aussagen über Markt, Implementierungsstand und externe Dienste sind keine aktuellen Nachweise.
+Stand: 2027-01-01 · Basis: `b027b01b84de30ec4e9588d25a19a01413e63cb2` (Etappe 2.1c). Diese Datei ist das einzige aktive Backlog. [CONTEXT.md](CONTEXT.md) enthält den aktuellen Projektvertrag, [TESTREPORT.md](TESTREPORT.md) die Nachweise. Alte Fachkonzepte bleiben unverändert und werden gezielt konsultiert. Ihre Aussagen über Markt, Implementierungsstand und externe Dienste sind keine aktuellen Nachweise.
 
 ## Reihenfolge und Abnahme
 
@@ -15,7 +15,7 @@ Stand: 2027-01-01 · Basis: `6679e1ba434e5252a24299047c1bf305fecb431e` (Etappe 2
 | 2.1a | Datenvertrag/Backup-Export | Vertrag und Fixtures für alle 5 Tabellen + Settings; Versionierung und ältere Exporte; neuen Export erst mit kompatiblem Restore freischalten | Format v3 + Fixtures PASS |
 | 2.1b | Validierung/Restore | Parse, Typen, IDs, Referenzen, Schema, Grenzen vor Schreibvorgang; ungültiges Backup bewirkt keine destruktiven Änderungen; vollständiger Roundtrip | Unit/Browser PASS; Geräte und Crash-Recovery offen |
 | 2.1c | Merge/Sicherung | Explizite Identitäts- und Konfliktregel (auch gleichnamige Decks), zweimal identischen Import ohne Duplikate; keine Fremdreferenz/Teilimporte; Wiederherstellung bei Fehler | Test der konservativen Identitätsregel PASS; echte Geräte offen |
-| 2.2 | DB-Integrität | Karten-/Decklöschung inkl. aller drei Review-Tabellen transaktional; andere Decks bleiben unverändert; Alt-Orphans gesondert bewerten, nie ungefragt bereinigen | Nächster Schritt |
+| 2.2 | DB-Integrität | Karten-/Decklöschung inkl. aller drei Review-Tabellen transaktional; andere Decks bleiben unverändert; Alt-Orphans gesondert bewerten, nie ungefragt bereinigen | Code/Pure-Test PASS; echte IDB-/UI-Abnahme BLOCKED |
 | 3 | Zustand/Statistiken | Ein Settings-Owner, klare XP-/Streak- und Kartenstatusregeln; Abbruch/Reload erhalten bewerteten Fortschritt; Zähler konsistent | Offen |
 | 4 | Scheduler/Lernlogik | Regeln und Fixtures für alle vier Grades, Abbruch, Fälligkeit, Grenzen bei Wiederholungen; FSRS-Option mit Migrationsplan erst nach Vergleich | Offen |
 | 5 | Lernmodi | Karteikarten, Quiz, Cloze, Hints; Sprach-/Mehrwortfälle, eindeutige Antworten, kleine Decks, leere Sessions, negative Tests | Offen |
@@ -40,7 +40,7 @@ Status `CODE` = im Code belegtes Problem, kein Laufzeittest; `PRÜFEN` = gemelde
 | VO-006 | P0 | `backup.ts` v2 enthält keine `clozeReviews`; Restore lässt alte Cloze-Daten stehen | 2.1a/b; sämtliche Reviews vergleichen, ID-Kollisionen vermeiden, Altbackup-Hinweis | Behoben in 2.1a/b, DAT-B01/B05; Geräte offen |
 | VO-007 | P0 | Alt-Merge legte jedes Deck/Karte neu an; 2.1c erkennt exakte Inhalte, eindeutige Review-Ergänzungen und schützt Konflikte | 2.1c; wiederholter Import, gleichnamige Decks, Teilfehler und Referenzen | DAT-M01–05 PASS; keine globale Identität, alte Duplikate bleiben |
 | VO-008 | P0 | Backup-Validierung prüft Arrays, aber nicht Zeilen/IDs/Settings, Größe/Beziehungen; Settings-Restore früher außerhalb IDB-Transaktion; getrennte Speicher bleiben | 2.1b; falsche Typen/FKs/Duplikate, Fehler zwischen IDB und LocalStorage; Recovery statt erfundener Cross-Storage-Atomarität | DAT-F01/B02–04 PASS; Prozessabbruch/mehrere Tabs offen |
-| VO-009 | P0 | Deck-/Kartenlöschung überspringt Cloze-Reviews, nicht atomar (`DeckScreen`, `CardManagementScreen`) | 2.2; drei Review-Tabellen, Fehler-Rollback, unbeteiligte Daten | CODE |
+| VO-009 | P0 | Alt-Löschung übersprang Cloze-Reviews und war nicht atomar; zentrale Transaktionen, geschützte Anlage-/Review-Pfade und read-only Diagnose implementiert | 2.2; drei Review-Tabellen, Fehler-Rollback, unbeteiligte Daten | DAT-I01 PASS; DAT-I02–05 BLOCKED |
 | VO-010 | P0 | Separate `useSettings()`-Instanzen in App/Learn/Quiz schreiben denselben LocalStorage-Key; Return-Werte aus State-Updater prüfen | 3; XP-Aufrufe, Level, Theme, Profil, Streak synchron und nach Reload | CODE |
 | VO-011 | P0 | Review-Speicherung nach Animationstimer in Learn/Cloze; Timer bei Unmount gelöscht; Quiz-Write nicht awaited im Screen | 3/5; sofortiges Verlassen nach Bewertung, langsame/fehlerhafte DB, Doppeltap | CODE |
 | VO-012 | P1 | `useStats`: Due/Overdue und Detailansicht in 2.1c auf neuesten Review umgestellt; „gelernt“ bei später vergessener Karte unklar; Deck-Aktivstatus/Zähler abweichend gemeldet | 3; aktiv/inaktiv, neu/fällig/vergessen, 1 vs. mehrere Reviews, kein negativer Zähler | Teilweise DAT-M06 PASS; Statistik-UI und fachliche Zähler offen |
@@ -78,6 +78,10 @@ Status `CODE` = im Code belegtes Problem, kein Laufzeittest; `PRÜFEN` = gemelde
 | [Sonnenanimation](SonnenAnimationImDesignSystemMit3DEffektResourcenschonendMitCSSTexturen.md), [Motion-/Logo-Spezifikation](Spezifikationsplan%3AMotionDesign%26Logo-Inszenierung.md) | Ressourcenschonende visuelle Inszenierung; Konzepte, keine pauschale Integrationsfreigabe |
 | [Marktanalyse_Planung/UI_UX.md](Marktanalyse_Planung/UI_UX.md), [strategic_analysis.md](strategic_analysis.md) | Historische Markt-/Strategie-Ideen; bei späterer Umsetzung aktualisiert verifizieren |
 | [ConnectionGuide/AI_MASTER_PROMPT.md](ConnectionGuide/AI_MASTER_PROMPT.md), [AI_WorkFlow.md](ConnectionGuide/AI_WorkFlow.md), [PROMPT_ENGINEERING_FOUNDATIONS.md](ConnectionGuide/PROMPT_ENGINEERING_FOUNDATIONS.md), [VokaOrbit_GuideLines.md](ConnectionGuide/VokaOrbit_GuideLines.md) | Workflow, Ideen, Altanforderungen; Supabase/Kotlin und `ConnectionGuide.txt` sind hier keine belegten Runtime-Anforderungen. V4 + aktueller Projektvertrag gelten vor veralteten Beispielplänen. |
+
+## Nächster Prüfblock nach 2.2
+
+Vor Produktionsmerge: `scripts/integrity-browser-smoke.py` mit echtem IndexedDB sowie bisheriges `backup-browser-smoke.py` erneut ausführen. 2.2 bleibt Kandidat bis zur Laufzeitprüfung. Danach 3: eine Settings-Quelle, Review vor Feedback/XP zuverlässig speichern, getrennte Definition für Tagesziel und Sessionlimit; fachliche Spezifikation aus KONZEPTPRUEFUNG. Keine automatische Löschung vorhandener Orphans, kein behaupteter Recovery-Export. Sicherungen aus dem alten Stand behalten.
 
 ## Abnahmerahmen für jede Etappe
 

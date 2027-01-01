@@ -5,6 +5,7 @@ export function useClozeSession(deckId?: number) {
   const [cards, setCards] = useState<ClozeData[]>([]);
   const [batchOffset, setBatchOffset] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [reviewError, setReviewError]=useState<string|null>(null);
   const [isFinished, setIsFinished] = useState(false);
 
   // States per batch
@@ -16,6 +17,7 @@ export function useClozeSession(deckId?: number) {
 
   const loadSession = useCallback(async () => {
     setIsLoading(true);
+    setReviewError(null);
     // Wir laden ein großes Paket (z.B. 15), das sind 5 Runden á 3 Sätze
     const clozeCards = await getClozeCards(15);
     setCards(clozeCards);
@@ -58,6 +60,7 @@ export function useClozeSession(deckId?: number) {
     // Wenn in der aktuellen Runde alle gelöst wurden
     if (currentBatch.length > 0 && solved.every((s, i) => i >= currentBatch.length || s)) {
       const timer = setTimeout(async () => {
+        try {
         // RSR Updates in FSRS submitten
         for (let i = 0; i < currentBatch.length; i++) {
           const item = currentBatch[i];
@@ -67,6 +70,10 @@ export function useClozeSession(deckId?: number) {
           await submitClozeReview(item.card.id!, grade);
         }
 
+        } catch (error) {
+          setReviewError(error instanceof Error ? error.message : "Lernfortschritt konnte nicht gespeichert werden.");
+          return;
+        }
         // Nächster Batch
         const nextOffset = batchOffset + 1;
         if (nextOffset * 3 >= cards.length) {
@@ -138,6 +145,7 @@ export function useClozeSession(deckId?: number) {
     toggleTranslation,
     isLoading,
     isFinished,
+    reviewError,
     restart: loadSession
   };
 }

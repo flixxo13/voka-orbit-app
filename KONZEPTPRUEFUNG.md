@@ -24,3 +24,18 @@ Stand 2027-01-01, Etappe 2.1c. Dieses Dokument hält die **Bewertung von Quellen
 - **8/9 (Erweiterungen/Produktreife):** restliche ConnectionGuide, historische strategische und Markttexte, Visualisierung/Eselsbrücken/adaptive Schwierigkeit; nur für tatsächliche Entscheidungen Markt- und Dienstinformationen aktuell nachprüfen.
 
 Die bereits erstellte Roadmap bleibt kumulativ; keine umfangreichen Konzepte sind als erledigt markiert, weil nur Gliederungen oder Abschnitte gelesen wurden. Alte Ideen bleiben erhalten, unabhängig davon, ob sie sofort umgesetzt, zurückgestellt oder kritisch revidiert werden.
+
+
+## Runde 2 – Lernrhythmus und Fortschritt (Etappe 2.2)
+
+`LernmodusSRSLogik_Aufbau.md` jetzt vollständig gelesen. Wertvoll sind die konkreten Nutzerfälle (20 geplante Einheiten, sieben bearbeiten und später 13 fortsetzen; drei schwierige Restkarten, keine Endlosschleife). Die KI-Antworten darin sind Vorschläge, keine belegten Marktstandards. Im Code ist `getDueCards(limit=20)` ein Aufruflimit, `dailyGoal=15` ein Setting; es existiert kein belegter persistierter Tagesrest „13“. Grade 1 verschiebt die Karte ans Ende ohne Fortschrittsinkrement. Die klassische Bewertung wird nach 850 ms gespeichert; beim Verlassen kann der Timer entfallen. Separate Settings-Hooks bleiben ein Risiko. Das erklärt den Unterschied zwischen Konzept und Ist-Zustand.
+
+Arbeitsvertrag für die nächste Spezifikation (noch keine Änderung dieser Lernregeln):
+- Drei Zähler nicht verwechseln: heute erstmals bearbeitete eindeutige Karten, aktuelle Session/Versuche, SRS-fällige Karten. Falsche Antwort zählt als bearbeitet, nicht automatisch als gelernt. Wiederholung erhöht nicht unbesehen den Tageszielzähler.
+- Nutzerbeispiel 20/7/13 als Fixture für Tagespersistenz; Tageswechsel, Deckwechsel, global/Einzeldeck, deaktivierte Decks und Neustart separat testen. Die genaue Default-Tageszielzahl muss konsistent mit den Settings entschieden werden, nicht still von 15 auf 20 umstellen.
+- Begrenzte verzögerte Retries als Kandidat (z.B. höchstens zwei Wiederholungen pro Karte/Runde); bei einem oder drei verbleibenden Wörtern kein künstliches unendliches Warten oder erzwungene zusätzliche bekannte Karten. Nicht erneut geschafft ist ein legitimer Abschlussstatus, kein Datenverlust.
+- Review muss vor XP/Erfolg zuverlässig gespeichert sein. Beendigung/Unterbrechung kann kurze ehrliche Rückmeldung über tatsächlich gespeicherte Bewertungen geben. Resume einer Sitzung ist ein eigenständiges Feature und braucht verlässliche Persistenz.
+- Keine automatische Streak-Strafe, keine erzwungene Synchronisation. Tagesstreak, Session-Serie und XP sind verschiedene Konzepte. Aus den historischen Prozentgrenzen für Abbruchfeedback (20/80/100) keine verbindlichen Regeln ableiten.
+- Marktaussagen und Wirksamkeitsversprechen im Alttext sind nicht aktuell verifiziert; Lernziel, kleine Testfälle und Nutzerfeedback vor großem Designumbau.
+
+2.2 hat Anschlusswege vor Orphans geschützt, aber XP-Reihenfolge in Learn, Cloze-Batch-Atomarität, Datums-/Tageszielregeln und gemeinsame Settings-Quelle bleiben explizit offen.

@@ -29,14 +29,24 @@ export function QuizScreen({ deckId, onClose }: QuizScreenProps) {
   const [quizHistory, setQuizHistory] = useState<{ word: string, correct: boolean, xpDelta: number }[]>([]);
   const [showDetails, setShowDetails] = useState(false);
 
+  const reviewBusy=React.useRef(false);
+  const [reviewError,setReviewError]=useState<string|null>(null);
+
   const handleRestart = React.useCallback(() => {
     setQuizHistory([]);
     setShowDetails(false);
     restart();
   }, [restart]);
 
-  const handleOptionClick = (option: string) => {
-    if (selectedOption !== null) return;
+  const handleOptionClick = async (option: string) => {
+    if (selectedOption !== null || reviewBusy.current || !currentQuestion) return;
+    reviewBusy.current=true;
+    try {
+      await submitAnswer(option === currentQuestion.card.back ? 3 : 1);
+    } catch (error) {
+      setReviewError(error instanceof Error ? error.message : 'Lernfortschritt konnte nicht gespeichert werden.');
+      return;
+    } finally { reviewBusy.current=false; }
 
     const correct = option === currentQuestion.card.back;
     setSelectedOption(option);
@@ -52,8 +62,7 @@ export function QuizScreen({ deckId, onClose }: QuizScreenProps) {
       setQuizHistory(prev => [...prev, { word: currentQuestion.card.front, correct: false, xpDelta: -1 }]);
     }
     
-    // Submit the review immediately but don't move forward
-    submitAnswer(correct ? 3 : 1);
+    // Review was committed before displaying the result.
   };
 
   const handleNext = () => {
@@ -82,6 +91,13 @@ export function QuizScreen({ deckId, onClose }: QuizScreenProps) {
       transition: { duration: 0.6, repeat: 1 }
     }
   };
+
+  if (reviewError) return (
+    <div role="alert" className="glass-card p-6 space-y-4 text-center">
+      <p className="text-red-400 font-semibold">{reviewError}</p>
+      <button onClick={onClose} className="min-h-11 w-full rounded-xl bg-white/10 text-white">Zurück</button>
+    </div>
+  );
 
   if (isLoading) {
     return (

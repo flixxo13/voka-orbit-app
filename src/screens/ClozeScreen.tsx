@@ -23,6 +23,7 @@ export function ClozeScreen({ onClose }: ClozeScreenProps) {
     toggleTranslation,
     isLoading,
     isFinished,
+    reviewError,
     restart
   } = useClozeSession();
 
@@ -54,6 +55,13 @@ export function ClozeScreen({ onClose }: ClozeScreenProps) {
     const regex = new RegExp(`\\b${word}\\b`, 'gi');
     return sentence.replace(regex, '____');
   };
+
+  if (reviewError) return (
+    <div role="alert" className="glass-card p-6 space-y-4 text-center">
+      <p className="text-red-400 font-semibold">{reviewError}</p>
+      <button onClick={onClose} className="min-h-11 w-full rounded-xl bg-white/10 text-white">Zurück</button>
+    </div>
+  );
 
   if (isLoading) {
     return (

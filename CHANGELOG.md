@@ -2,6 +2,12 @@
 
 Keine Produktversion/Freigabe durch diese Etappen-ID. Der Git-Commit ist die genaue Codebasis; der getestete Stand ist in [TESTREPORT.md](TESTREPORT.md) dokumentiert.
 
+## 2027-01-01 – Etappe 2.2 (Kandidat; Laufzeitabnahme offen)
+- Sichere gemeinsame Deck-/Kartenlöschung einschließlich aller Review-Modi, transaktionale Kartenanlage und Review-Parent-Check; Fehlertexte und Schutz vor Doppeltaps in betroffenen Modalen. Kein Schemawechsel.
+- Manuelle strukturelle Datenprüfung unter Stats; trennt fehlendes Deck, fehlende Karte und abhängige Reviews. Keine automatische Korrektur oder Löschung von Altbeständen.
+- 44 Unit-Tests, TypeScript, Build und statische PWA-Prüfung PASS. Reproduzierbares IndexedDB-Smoke-Skript ergänzt, mangels ausführbarem Chromium und lokalem Browserzugriff nicht ausgeführt. Kein echter Gerätetest.
+- SRS-Fachdokument vollständig gelesen, Tagesziel/Sessionlimit und Abbruchregeln für Etappen 3/4 kritisch eingeordnet.
+
 ## 2027-01-01 – Etappe 2.1c (Kandidat)
 - Transaktionaler Merge mit exaktem Inhaltsvergleich, eindeutiger Ergänzung aller drei Review-Modi, Mehrfachimport ohne neue Kopien im unveränderten Datenstand. Mehrdeutige Deck-/Kartenidentitäten und widersprüchliche Review-Zeitpunkte bleiben getrennt. Keine Alt-Duplikate gelöscht, keine globale ID-Migration.
 - Neue und übersprungene Datensätze im UI getrennt gemeldet; Bulk-Writes, Schutzgrenze für zusammengeführten Datensatzumfang. Keine DB-/Paket-Version geändert.

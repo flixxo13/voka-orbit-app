@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { db } from '../core/storage-local';
+import { useState, useRef } from 'react';
+import { addCardsToDeck } from '../core/data-integrity';
 import { CheckCircle, AlertCircle, Trash2, FileText } from 'lucide-react';
 
 interface ParsedVocab {
@@ -14,6 +14,8 @@ export function TextImport({ deckId, onImportSuccess }: { deckId: number, onImpo
   const [text, setText] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
   const [preview, setPreview] = useState<ParsedVocab[]>([]);
+  const busyRef=useRef(false);
+  const [busy,setBusy]=useState(false);
   const [success, setSuccess] = useState<string | null>(null);
 
   const parseVocabText = (input: string): { data: ParsedVocab[], errors: string[] } => {
@@ -56,11 +58,11 @@ export function TextImport({ deckId, onImportSuccess }: { deckId: number, onImpo
   };
 
   const handleImport = async () => {
-    if (preview.length === 0) return;
+    if (preview.length === 0 || busyRef.current) return;
+    busyRef.current=true; setBusy(true);
 
     try {
       const cardsToInsert = preview.map(v => ({
-        deckId,
         front: v.foreign,
         back: v.native,
         exampleFront: v.exampleForeign,
@@ -68,14 +70,14 @@ export function TextImport({ deckId, onImportSuccess }: { deckId: number, onImpo
         createdAt: Date.now()
       }));
 
-      await db.cards.bulkAdd(cardsToInsert);
+      await addCardsToDeck(deckId,cardsToInsert);
       setSuccess(`${preview.length} Vokabeln erfolgreich angelegt!`);
       setText('');
       setPreview([]);
       onImportSuccess();
     } catch (err) {
-      setErrors(['Fehler beim Speichern in der Datenbank.']);
-    }
+      setErrors([err instanceof Error ? err.message : 'Fehler beim Speichern in der Datenbank.']);
+    } finally {busyRef.current=false;setBusy(false);}
   };
 
   return (
@@ -141,7 +143,7 @@ export function TextImport({ deckId, onImportSuccess }: { deckId: number, onImpo
                 Vorschau ({preview.length} Karten)
               </h4>
               <button
-                onClick={handleImport}
+                disabled={busy} onClick={handleImport}
                 className="bg-orbit-purple hover:bg-orbit-indigo text-white font-bold px-6 py-2 rounded-full transition-all uppercase text-[10px] tracking-widest shadow-lg shadow-orbit-purple/20"
               >
                 Jetzt anlegen

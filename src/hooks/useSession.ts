@@ -1,8 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
-import { db, type Card, type Review } from '../core/storage-local';
-import { calculateNextReview } from '../core/fsrs';
+import { db, type Card } from '../core/storage-local';
+import { saveReview } from '../core/data-integrity';
 import { getDueCards } from '../core/session';
-import { latestReview } from '../core/review-state';
 
 export function useSession(deckId?: number | null) {
   const [sessionCards, setSessionCards] = useState<Card[]>([]);
@@ -67,28 +66,11 @@ export function useSession(deckId?: number | null) {
     const card = sessionCards[currentIndex];
     if (!card || !card.id) return;
 
-    // Get existing review or create new
-    const existingReview = latestReview(await db.reviews.where('cardId').equals(card.id).toArray());
-    
-    const { nextInterval, nextEase, nextDueAt } = calculateNextReview(
-      grade,
-      existingReview?.interval || 0,
-      existingReview?.ease || 2.5
-    );
-
-    const reviewData: Review = {
-      cardId: card.id,
-      grade,
-      reviewedAt: Date.now(),
-      nextDueAt,
-      interval: nextInterval,
-      ease: nextEase
-    };
-
-    if (existingReview?.id) {
-      await db.reviews.update(existingReview.id, reviewData);
-    } else {
-      await db.reviews.add(reviewData);
+    try {
+      await saveReview('reviews', card.id, grade);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Lernfortschritt konnte nicht gespeichert werden.');
+      return;
     }
 
     // Update session state

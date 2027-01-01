@@ -2,6 +2,23 @@
 
 Statuskonvention V4: PASS (benanntes Kriterium erfüllt), FAIL (Test/Beleg zeigt Abweichung), BLOCKED (Voraussetzung fehlt), UNTESTED (nicht geprüft), N/A (nicht anwendbar). Ein statischer CODE-Befund ist kein Browser-/Geräte-PASS. Keine Abnahme durch reine Dokumentation. Sammlung tatsächlicher Nachweise und noch offener Tests; aktive Befunde/Abnahmen siehe [ROADMAP.md](ROADMAP.md).
 
+## Etappe 2.2 – referenzielle Integrität (Kandidat)
+
+Basis `b027b01b84de30ec4e9588d25a19a01413e63cb2`. Node 24, keine Schema-/Paketversionsänderung. Alle Testfälle synthetisch; keine echten Lerndaten gelesen oder verändert.
+
+| Test | Befehl / Abnahme | Status |
+|---|---|---|
+| DAT-I01 | `npm run test:integrity`: 3/3 Counter-Tests (gesund/leer, fehlendes Deck/Karte, drei Review-Modi, Mehrfachereignisse, getrennte Reportkopie). `npm run test:backup` 41/41 | PASS (44 Unit-Tests) |
+| DAT-I02 | Core-Laufzeittest: Deck-/Kartenlöschung, leeres Deck, alle Review-Modi, Fremddeck unverändert, absichtliche Fehler und vollständiger Rollback | BLOCKED, Skript vorbereitet |
+| DAT-I03 | Späte Review-/Kartenanlage, parallele Löschung/Schreiben, Bulk-Add-Rollback | BLOCKED, Skript vorbereitet |
+| DAT-I04 | Echte IDB-Diagnose künstlicher Orphans, unveränderte Datensätze, Blockierung des gewöhnlichen Backups, alte Orphans nicht bereinigt | BLOCKED, Skript vorbereitet |
+| DAT-I05 | 360-px-Diagnose-UI, Löschbestätigung/Fehlerzustände, bisheriger Backup-Browser-Smoke | BLOCKED, Diagnoseprüfung im Skript, übrige UI-Prüfung zusätzlich offen |
+| DAT-I06 | `npm run lint`, `npm run build`, `npm run test:pwa`; `python -m py_compile scripts/integrity-browser-smoke.py` | PASS |
+
+Blocker: nach Umgebungsneustart fehlt `/tmp/chromium`, Systemwrapper `/usr/bin/chromium` hat kein ausführbares Ziel. Separater Browser erreicht lokalen Testserver nicht; keine Umgehung. Skript ist syntaktisch geprüft, nicht in IndexedDB ausgeführt. Reproduktion mit isoliertem Profil: `npm run dev -- --host 127.0.0.1 --port 3000 --strictPort`, danach `python scripts/integrity-browser-smoke.py --chromium-path /pfad/zu/chromium` und `python scripts/backup-browser-smoke.py --chromium-path /pfad/zu/chromium`. Keine Produktfreigabe aus Unit-Tests ableiten.
+
+Build JS 1087.73 kB (gzip 324.48), CSS 123.91 kB (gzip 22.22); 18 Precache-Einträge (1322.64 KiB), bestehende Chunk->500-kB-Warnung. Manuelle Diagnose liest nur bei Klick, behält IDs/Counter statt Texte in der Accumulator-Struktur; keine Aussage über Laufzeit auf schwachen Smartphones. Bericht prüft fehlende Beziehungen, nicht vollständige Feldvalidität. Kein automatischer Repair, kein Recovery-Export; normales Backup kann bei alten Orphans scheitern. Prüfsnapshot ist keine kontinuierliche Überwachung. Gemeinsame Review-Transaktion prüft die Existenz der Eltern; kein allgemeiner Schutz gegen ID-Neubelegung in gleichzeitigem Restore anderer Tabs. Grade-Formel unverändert. Lern-XP in Learn wird noch vor Review gespeichert, Cloze-Batch kann teilweise gespeichert sein; nächste Etappe 3/5. Kein physischer Android-Test.
+
 ## Etappe 2.1c – konservativer Merge und aktueller Review
 
 Basis `6679e1ba434e5252a24299047c1bf305fecb431e`. Node 24, Chromium 158, Loopback-/synthetische Daten, 360×800 CSS-px, Touch/mobile emuliert. Wiederholung der Backup-/Rollback-Tests aus 2.1a+b, ohne Schema- oder Paketversion zu ändern.

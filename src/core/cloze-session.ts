@@ -1,6 +1,6 @@
-import { db, type Card, type ClozeReview } from './storage-local';
-import { calculateNextReview } from './fsrs';
-import { latestReview, latestReviewsByCard } from './review-state';
+import { db, type Card } from './storage-local';
+import { saveReview } from './data-integrity';
+import { latestReviewsByCard } from './review-state';
 
 export interface ClozeData {
   card: Card;
@@ -113,26 +113,5 @@ export async function getClozeCards(limit: number = 15): Promise<ClozeData[]> {
 }
 
 export async function submitClozeReview(cardId: number, grade: number) {
-  const existingReview = latestReview(await db.clozeReviews.where('cardId').equals(cardId).toArray());
-  
-  const nextReview = calculateNextReview(
-    grade,
-    existingReview?.interval,
-    existingReview?.ease
-  );
-
-  const review: ClozeReview = {
-    cardId,
-    grade,
-    reviewedAt: Date.now(),
-    nextDueAt: nextReview.nextDueAt,
-    interval: nextReview.nextInterval,
-    ease: nextReview.nextEase
-  };
-
-  if (existingReview?.id) {
-    await db.clozeReviews.update(existingReview.id, review);
-  } else {
-    await db.clozeReviews.add(review);
-  }
+  await saveReview('clozeReviews', cardId, grade);
 }
