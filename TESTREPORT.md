@@ -2,6 +2,21 @@
 
 Statuskonvention V4: PASS (benanntes Kriterium erfüllt), FAIL (Test/Beleg zeigt Abweichung), BLOCKED (Voraussetzung fehlt), UNTESTED (nicht geprüft), N/A (nicht anwendbar). Ein statischer CODE-Befund ist kein Browser-/Geräte-PASS. Keine Abnahme durch reine Dokumentation. Sammlung tatsächlicher Nachweise und noch offener Tests; aktive Befunde/Abnahmen siehe [ROADMAP.md](ROADMAP.md).
 
+## Etappe 1.3b – lokale PWA-Assets und Font
+
+Basis `4976faafdfe3e66e730e297d1483453bea844f99`, 2027-01-01. Neu: Fontsource-Paket `@fontsource-variable/plus-jakarta-sans@6.0.2` (OFL-1.1, Original-Lizenz aus Paket in `public/licenses/plus-jakarta-sans-OFL.txt`; exakt gepinnter Lockfile-Integritätswert). App-Icon-SVG aus vorhandenem Header-Mark in `src/App.tsx`, PNG-Raster via isoliertem Chromium (192, 512 und 180 CSS-px, RGB). Vollflächiger Hintergrund; Ring und Planet innerhalb zentraler Maskable-Sicherheitszone. Keine UI-/DB-Logik geändert.
+
+| Test | Beleg / Ergebnis | Status |
+|---|---|---|
+| ASSET-01 | Paketdiff: lediglich Fontsource 6.0.2 neu, keine sonstigen Paket-Auflösungen geändert; `npm run lint`, Exit 0 | PASS |
+| ASSET-02 | `npm run build`, Exit 0; keine frühere CSS-Importwarnung; weiterhin Chunk >500 kB. PWA 18 eindeutige Precache-Treffer, 1306.10 KiB. JS 1070.95 kB (gzip 318.85), CSS 123.76 kB (gzip 22.16); 8 WOFF2-Dateien (ca. 142 kB), weitere kleine Font-Subsets eingebettet | PASS |
+| ASSET-03 | `npm run test:pwa`: PNG-Magic/Dimensionen, Manifest-Purpose, Favicon/Apple-/Lizenzdatei, Font-/JS-/CSS-Precache, keine externen Google-Font-URLs, keine doppelten Einträge | PASS |
+| ASSET-04 | Browser-Preview 127.0.0.1:4173, isoliertes Profil, Chromium 158.0.8127.0 (Playwright, Testbrowser außerhalb Projektdeps), 360×800 CSS-px, Touch/mobile emuliert, DPR 2. UI Orbit und Profil, Testdeck über UI, kein horizontaler Overflow, SW kontrolliert Seite, lokaler Font bereit. | PASS (Desktop-Browser-Emulation) |
+| ASSET-05 | Selber Browser: `context.set_offline(True)`, Reload; Testdeck und lokale Schrift vorhanden, `navigator.onLine=false`; Online-Rückkehr/Reload Testdeck erhalten. 0 externe HTTP-Anfragen, 0 JS-Seitenfehler im getesteten Ablauf, 8 unterschiedliche Font-Requests inkl. Cache-Fetches | PASS (Smoke, keine Android-Freigabe) |
+| ASSET-06 | Echte Installation, Start vom Android-Homescreen, langsame/ältere Hardware, Update-Migration und längere Laufzeit | UNTESTED |
+
+Die vorher fehlende Browser-Binary wurde für Testzwecke separat bereitgestellt, nicht als App-Abhängigkeit. Echter Geräte-/Leistungstest und vollständige Lern-/Backup-Regression bleiben offen. Precache wächst durch lokale Assets; dies ist eine bewusste Offline-Funktionsverbesserung, keine Performance-Messung.
+
 ## Etappe 1.3a – Client-Build-Vertrauensgrenze
 
 Basis `e3dfb15bbcc6e1658822b1cc18dd917f340942b9`, 2027-01-01, gleiche Linux-/Node-/npm-Umgebung. Kein realer API-Key verwendet. Statische Quelle: keine `GEMINI_API_KEY`, `@google/genai` oder `import.meta.env`-Nutzung in `src/`; nur die frühere Vite-Define-Konfiguration. Schutz bestehender Origin, PWA-Optionen, Quell- und Datenmodelle; Abhängigkeiten unverändert.

@@ -2,6 +2,11 @@
 
 Keine Produktversion/Freigabe durch diese Etappen-ID. Der Git-Commit ist die genaue Codebasis; der getestete Stand ist in [TESTREPORT.md](TESTREPORT.md) dokumentiert.
 
+## 2027-01-01 – Etappe 1.3b (Kandidat)
+- Fehlende App-Icons aus bestehendem Header-Logo abgeleitet (lokales SVG, 192/512 PNG und Apple-Touch 180); 512 mit vollflächigem Hintergrund/Maskable-Purpose. Deutsches Manifest und dunkler Splash-Hintergrund. Keine Designänderung innerhalb der Lernscreens beabsichtigt.
+- Fontsource `@fontsource-variable/plus-jakarta-sans` exakt 6.0.2, normale/kursive variable Schrift lokal; OFL-1.1-Lizenz in `public/licenses/`. Keine anderen Abhängigkeitsversionen geändert; externer Google-Font und CSS-Importwarnung entfernt.
+- Precache um WOFF2 und Icons/Lizenz ergänzt, Duplikate vermieden; statischer Test `npm run test:pwa` neu. Browser-Smoke 360×800: Testdeck über UI, Offline-Reload mit Font, kein externer HTTP-Request und kein Seitenfehler, Online-Rückkehr. Installation/Update und Android-Geräteabnahme nicht dadurch ersetzt.
+
 ## 2027-01-01 – Etappe 1.3a (Kandidat)
 - Unbenutzte Vite-Definition für `process.env.GEMINI_API_KEY` und globales `loadEnv` entfernt; externe KI-Prompt-Workflows bleiben unverändert. Kein reales Secret geprüft/veröffentlicht. Keine Paket-, UI-, Datenbank- oder Origin-Änderung.
 - Typprüfung, Build mit synthetischem Dummy-Wert, Prüfung der aufgelösten Vite-Konfiguration und Suche im Build bestanden. Nutzerfreigabe für weitere kohärente Etappen ohne zwingenden Gerätetest dokumentiert.

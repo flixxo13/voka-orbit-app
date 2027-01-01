@@ -1,6 +1,6 @@
 # VokaOrbit – kumulative Entwicklungsroadmap
 
-Stand: 2027-01-01 · Basis: `e3dfb15bbcc6e1658822b1cc18dd917f340942b9` (Etappe 1.2). Diese Datei ist das einzige aktive Backlog. [CONTEXT.md](CONTEXT.md) enthält den aktuellen Projektvertrag, [TESTREPORT.md](TESTREPORT.md) die Nachweise. Alte Fachkonzepte bleiben unverändert und werden gezielt konsultiert. Ihre Aussagen über Markt, Implementierungsstand und externe Dienste sind keine aktuellen Nachweise.
+Stand: 2027-01-01 · Basis: `4976faafdfe3e66e730e297d1483453bea844f99` (Etappe 1.3a). Diese Datei ist das einzige aktive Backlog. [CONTEXT.md](CONTEXT.md) enthält den aktuellen Projektvertrag, [TESTREPORT.md](TESTREPORT.md) die Nachweise. Alte Fachkonzepte bleiben unverändert und werden gezielt konsultiert. Ihre Aussagen über Markt, Implementierungsstand und externe Dienste sind keine aktuellen Nachweise.
 
 ## Reihenfolge und Abnahme
 
@@ -10,8 +10,8 @@ Stand: 2027-01-01 · Basis: `e3dfb15bbcc6e1658822b1cc18dd917f340942b9` (Etappe 1
 | 1.1 | Start und Build | `npm ci`, `npm run lint`, `npm run build`, Dev/Preview-HTTP; UI-Geräteabnahme separat | Technisch geprüft; Geräte offen |
 | 1.2 | Dokumentation und Planung | Alle bisherigen Fachdateien referenziert; offene Befunde mit stabiler ID/Prüfmethode; keine Runtime-Änderung | Erledigt |
 | 1.3a | PWA-Konfiguration und Vertrauensgrenzen | Kein geheimer Client-Konfigurationswert, keine ungewollte Änderung der Origin/DB; Build/Manifest geprüft | Config-/Build-Test PASS |
-| 1.3b | Lokale Icons/Schrift, vollständiges Assetinventar | Kein fehlerhafter Manifest-/Icon-Pfad; lokale Schrift mit belegter Lizenz oder Systemfont-Fallback; keine ungewollten Netzwerkrequests | Nächster Schritt |
-| 1.3c | Offline-/Update-Prüfung | Frische Installation, Wiederöffnen ohne Netz, Update, Reload, bestehende Daten erhalten; Android-/Desktop-Abnahme; kein erzwungenes Cache-/Datenlöschen | Offen |
+| 1.3b | Lokale Icons/Schrift, vollständiges Assetinventar | Kein fehlerhafter Manifest-/Icon-Pfad; lokale Schrift mit belegter Lizenz oder Systemfont-Fallback; keine ungewollten Netzwerkrequests | Asset-/Browser-Smoke PASS |
+| 1.3c | Offline-/Update-Prüfung | Frische Installation, Wiederöffnen ohne Netz, Update, Reload, bestehende Daten erhalten; Android-/Desktop-Abnahme; kein erzwungenes Cache-/Datenlöschen | Nächster Schritt |
 | 2.1a | Datenvertrag/Backup-Export | Alle 5 Tabellen + Settings erfasst; Versionierung und ältere Exporte kompatibel; Export als Testfixture nachvollziehbar | Offen |
 | 2.1b | Validierung/Restore | Parse, Typen, IDs, Referenzen, Schema, Grenzen vor Schreibvorgang; ungültiges Backup bewirkt keine destruktiven Änderungen; vollständiger Roundtrip | Offen |
 | 2.1c | Merge/Sicherung | Explizite Identitäts- und Konfliktregel (auch gleichnamige Decks), zweimal identischen Import ohne Duplikate; keine Fremdreferenz/Teilimporte; Wiederherstellung bei Fehler | Offen |
@@ -33,8 +33,8 @@ Status `CODE` = im Code belegtes Problem, kein Laufzeittest; `PRÜFEN` = gemelde
 | ID | Priorität | Befund / Quelle | Etappe und Prüfmethode | Status |
 |---|---|---|---|---|
 | VO-001 | P1 | Startskript auf fehlende server.ts; React-Typen fehlten | 1.1; Install, Lint, Build und HTTP | Technisch behoben, Geräte offen |
-| VO-002 | P1 | Manifest referenziert fehlende Icons (`vite.config.ts`, kein `public/`) | 1.3b; Pfade und echte Manifest-Installation | CODE |
-| VO-003 | P1 | Externer Google-Font + CSS-Import-Warnung (`src/index.css`) | 1.3b; Build ohne Warnung, Netzwerk- und Font-Fallback-Test | CODE |
+| VO-002 | P1 | Manifest referenziert fehlende Icons (`vite.config.ts`, kein `public/`) | 1.3b; Pfade und echte Manifest-Installation | Assets PASS; Geräteinstallation offen |
+| VO-003 | P1 | Externer Google-Font + CSS-Import-Warnung (`src/index.css`) | 1.3b; Build ohne CSS-Import-Warnung, lokale Schrift und Netzwerk-Smoke | PASS (Build/Browser); ältere Geräte offen |
 | VO-004 | P0 | `vite.config.ts` definiert `process.env.GEMINI_API_KEY` für Client-Build; kein aktiver Consumer in src belegt | 1.3a; entfernen falls ungenutzt; Test-Build mit Dummy-Key, kein Schlüssel im Client; kein realer Leak behauptet | Config-/Dummy-Build PASS |
 | VO-005 | P1 | Vollständiger Offline-Start, Update/Origin und PWA-Installierbarkeit nicht abgenommen | 1.3c; Browser offline/online und gleicher Origin-Test | PRÜFEN |
 | VO-006 | P0 | `backup.ts` v2 enthält keine `clozeReviews`; Restore lässt alte Cloze-Daten stehen | 2.1a/b; sämtliche Reviews vergleichen, ID-Kollisionen vermeiden, Altbackup-Hinweis | CODE |

@@ -11,22 +11,29 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg'],
+        includeAssets: ['vokaorbit-icon.svg', 'apple-touch-icon.png', 'licenses/plus-jakarta-sans-OFL.txt'],
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,woff2}'],
+        },
         manifest: {
           name: 'VokaOrbit',
           short_name: 'VokaOrbit',
           description: 'Offline-First Vokabeltrainer mit Orbit-Design',
           theme_color: '#7C3AED',
+          background_color: '#0A0A2E',
+          lang: 'de',
           icons: [
             {
               src: 'pwa-192x192.png',
               sizes: '192x192',
-              type: 'image/png'
+              type: 'image/png',
+              purpose: 'any'
             },
             {
               src: 'pwa-512x512.png',
               sizes: '512x512',
-              type: 'image/png'
+              type: 'image/png',
+              purpose: 'any maskable'
             }
           ]
         }
