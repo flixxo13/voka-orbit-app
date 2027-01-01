@@ -1,6 +1,6 @@
 # VokaOrbit – kumulative Entwicklungsroadmap
 
-Stand: 2027-01-01 · Basis: `f6c053fbe99ffd548233c5277f79824651e7f4ff` (Etappe 1.3b). Diese Datei ist das einzige aktive Backlog. [CONTEXT.md](CONTEXT.md) enthält den aktuellen Projektvertrag, [TESTREPORT.md](TESTREPORT.md) die Nachweise. Alte Fachkonzepte bleiben unverändert und werden gezielt konsultiert. Ihre Aussagen über Markt, Implementierungsstand und externe Dienste sind keine aktuellen Nachweise.
+Stand: 2027-01-01 · Basis: `4b0a1e2c9d07041162b2835b4ec95d316b0e0e6c` (Etappe 1.3c). Diese Datei ist das einzige aktive Backlog. [CONTEXT.md](CONTEXT.md) enthält den aktuellen Projektvertrag, [TESTREPORT.md](TESTREPORT.md) die Nachweise. Alte Fachkonzepte bleiben unverändert und werden gezielt konsultiert. Ihre Aussagen über Markt, Implementierungsstand und externe Dienste sind keine aktuellen Nachweise.
 
 ## Reihenfolge und Abnahme
 
@@ -12,9 +12,9 @@ Stand: 2027-01-01 · Basis: `f6c053fbe99ffd548233c5277f79824651e7f4ff` (Etappe 1
 | 1.3a | PWA-Konfiguration und Vertrauensgrenzen | Kein geheimer Client-Konfigurationswert, keine ungewollte Änderung der Origin/DB; Build/Manifest geprüft | Config-/Build-Test PASS |
 | 1.3b | Lokale Icons/Schrift, vollständiges Assetinventar | Kein fehlerhafter Manifest-/Icon-Pfad; lokale Schrift mit belegter Lizenz oder Systemfont-Fallback; keine ungewollten Netzwerkrequests | Asset-/Browser-Smoke PASS |
 | 1.3c | Offline-/Update-Prüfung | Frische Installation, Wiederöffnen ohne Netz, Update, Reload, bestehende Daten erhalten; Android-/Desktop-Abnahme; kein erzwungenes Cache-/Datenlöschen | Browser-Update/Offline PASS; echte Installation/Geräte offen |
-| 2.1a | Datenvertrag/Backup-Export | Vertrag und Fixtures für alle 5 Tabellen + Settings; Versionierung und ältere Exporte; neuen Export erst mit kompatiblem Restore freischalten | Nächster Schritt |
-| 2.1b | Validierung/Restore | Parse, Typen, IDs, Referenzen, Schema, Grenzen vor Schreibvorgang; ungültiges Backup bewirkt keine destruktiven Änderungen; vollständiger Roundtrip | Offen |
-| 2.1c | Merge/Sicherung | Explizite Identitäts- und Konfliktregel (auch gleichnamige Decks), zweimal identischen Import ohne Duplikate; keine Fremdreferenz/Teilimporte; Wiederherstellung bei Fehler | Offen |
+| 2.1a | Datenvertrag/Backup-Export | Vertrag und Fixtures für alle 5 Tabellen + Settings; Versionierung und ältere Exporte; neuen Export erst mit kompatiblem Restore freischalten | Format v3 + Fixtures PASS |
+| 2.1b | Validierung/Restore | Parse, Typen, IDs, Referenzen, Schema, Grenzen vor Schreibvorgang; ungültiges Backup bewirkt keine destruktiven Änderungen; vollständiger Roundtrip | Unit/Browser PASS; Geräte und Crash-Recovery offen |
+| 2.1c | Merge/Sicherung | Explizite Identitäts- und Konfliktregel (auch gleichnamige Decks), zweimal identischen Import ohne Duplikate; keine Fremdreferenz/Teilimporte; Wiederherstellung bei Fehler | Nächster Schritt: Duplikat-/Konfliktregel; Transaktion und Mapping PASS |
 | 2.2 | DB-Integrität | Karten-/Decklöschung inkl. aller drei Review-Tabellen transaktional; andere Decks bleiben unverändert; Alt-Orphans gesondert bewerten, nie ungefragt bereinigen | Offen |
 | 3 | Zustand/Statistiken | Ein Settings-Owner, klare XP-/Streak- und Kartenstatusregeln; Abbruch/Reload erhalten bewerteten Fortschritt; Zähler konsistent | Offen |
 | 4 | Scheduler/Lernlogik | Regeln und Fixtures für alle vier Grades, Abbruch, Fälligkeit, Grenzen bei Wiederholungen; FSRS-Option mit Migrationsplan erst nach Vergleich | Offen |
@@ -37,9 +37,9 @@ Status `CODE` = im Code belegtes Problem, kein Laufzeittest; `PRÜFEN` = gemelde
 | VO-003 | P1 | Externer Google-Font + CSS-Import-Warnung (`src/index.css`) | 1.3b; Build ohne CSS-Import-Warnung, lokale Schrift und Netzwerk-Smoke | PASS (Build/Browser); ältere Geräte offen |
 | VO-004 | P0 | `vite.config.ts` definiert `process.env.GEMINI_API_KEY` für Client-Build; kein aktiver Consumer in src belegt | 1.3a; entfernen falls ungenutzt; Test-Build mit Dummy-Key, kein Schlüssel im Client; kein realer Leak behauptet | Config-/Dummy-Build PASS |
 | VO-005 | P1 | Vollständiger Offline-Start, Update/Origin und PWA-Installierbarkeit nicht abgenommen | 1.3c; Browser offline/online und gleicher Origin-Test | Browser-Smoke/Update PASS; Geräteinstallation und weitere Szenarien offen |
-| VO-006 | P0 | `backup.ts` v2 enthält keine `clozeReviews`; Restore lässt alte Cloze-Daten stehen | 2.1a/b; sämtliche Reviews vergleichen, ID-Kollisionen vermeiden, Altbackup-Hinweis | CODE |
-| VO-007 | P0 | Merge legt jedes Deck/Karte neu an, keine gemeinsame Transaktion, Fallback auf alte IDs | 2.1c; wiederholter Import, gleichnamige Decks, Teilfehler und Referenzen | CODE |
-| VO-008 | P0 | Backup-Validierung prüft Arrays, aber nicht Zeilen/IDs/Settings, Größe/Beziehungen; Settings-Restore außerhalb IDB-Transaktion | 2.1b; falsche Typen/FKs/Duplikate, Fehler zwischen IDB und LocalStorage; Recovery statt erfundener Cross-Storage-Atomarität | CODE |
+| VO-006 | P0 | `backup.ts` v2 enthält keine `clozeReviews`; Restore lässt alte Cloze-Daten stehen | 2.1a/b; sämtliche Reviews vergleichen, ID-Kollisionen vermeiden, Altbackup-Hinweis | Behoben in 2.1a/b, DAT-B01/B05; Geräte offen |
+| VO-007 | P0 | Merge legt jedes Deck/Karte neu an; frühere fehlende Transaktion und Fallback auf alte IDs in 2.1a/b behoben | 2.1c; wiederholter Import, gleichnamige Decks, Teilfehler und Referenzen | Teilweise: DAT-B03/B06 PASS, Duplikate offen |
+| VO-008 | P0 | Backup-Validierung prüft Arrays, aber nicht Zeilen/IDs/Settings, Größe/Beziehungen; Settings-Restore früher außerhalb IDB-Transaktion; getrennte Speicher bleiben | 2.1b; falsche Typen/FKs/Duplikate, Fehler zwischen IDB und LocalStorage; Recovery statt erfundener Cross-Storage-Atomarität | DAT-F01/B02–04 PASS; Prozessabbruch/mehrere Tabs offen |
 | VO-009 | P0 | Deck-/Kartenlöschung überspringt Cloze-Reviews, nicht atomar (`DeckScreen`, `CardManagementScreen`) | 2.2; drei Review-Tabellen, Fehler-Rollback, unbeteiligte Daten | CODE |
 | VO-010 | P0 | Separate `useSettings()`-Instanzen in App/Learn/Quiz schreiben denselben LocalStorage-Key; Return-Werte aus State-Updater prüfen | 3; XP-Aufrufe, Level, Theme, Profil, Streak synchron und nach Reload | CODE |
 | VO-011 | P0 | Review-Speicherung nach Animationstimer in Learn/Cloze; Timer bei Unmount gelöscht; Quiz-Write nicht awaited im Screen | 3/5; sofortiges Verlassen nach Bewertung, langsame/fehlerhafte DB, Doppeltap | CODE |

@@ -2,6 +2,13 @@
 
 Keine Produktversion/Freigabe durch diese Etappen-ID. Der Git-Commit ist die genaue Codebasis; der getestete Stand ist in [TESTREPORT.md](TESTREPORT.md) dokumentiert.
 
+## 2027-01-01 – Etappen 2.1a+b (Kandidat)
+- Backupformat v3: alle fünf Tabellen und Einstellungen, strikte gemeinsame Prüfung vor Export/Import; bekannte v1/v2-Formen lesbar, fehlende Legacy-Reviews explizit angezeigt.
+- Restore ersetzt alle fünf Tabellen transaktional; Settings-Schreibfehler abortieren, bei nachträglichem IDB-Abbruch Settings-Kompensation. Kein DB-Schemawechsel, keine Paketänderung.
+- Merge ebenfalls transaktional, alle Review-Modi erhalten neue Karten-IDs ohne Fallback. Duplikat-/Konfliktregeln noch offen; UI warnt vor Mehrfachimport.
+- Mobile Vorschau, separate Löschbestätigung, gesperrte Doppelaktionen, Fehlerstatus, sofortiger Reload bei Restore; keine alte Vorschau nach ungültiger Dateiauswahl.
+- 26 Formatprüfungen, reproduzierbarer Chromium-Integrationstest inkl. Fehlersimulation und 360-px-UI. Grenzen: 32 MiB/200.000 Datensätze, Alt-Orphans, parallele Tabs/Prozessabbruch und echte Android-Abnahme offen.
+
 ## 2027-01-01 – Etappe 1.3c (Kandidat)
 - Reproduzierbaren optionalen Chromium-Update-Smoke-Test unter `scripts/pwa-update-smoke.py` ergänzt; keine neue App-Abhängigkeit, keine Änderungen an Runtime-/Schema-/Updatecode.
 - Build 1.3a auf isolierter Loopback-Origin mit Testdeck und Fixture in allen drei Review-Tabellen gestartet; aktivierten neuen Worker 1.3b nach `controllerchange` abgewartet. Update, Online-Reload und Offline-Reload mit unveränderten fünf Tabellen und Settings nachgewiesen. Nicht mit echter Homescreen-Installation/Android- oder Performance-Freigabe gleichsetzen.

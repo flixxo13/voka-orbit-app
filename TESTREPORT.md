@@ -2,6 +2,27 @@
 
 Statuskonvention V4: PASS (benanntes Kriterium erfüllt), FAIL (Test/Beleg zeigt Abweichung), BLOCKED (Voraussetzung fehlt), UNTESTED (nicht geprüft), N/A (nicht anwendbar). Ein statischer CODE-Befund ist kein Browser-/Geräte-PASS. Keine Abnahme durch reine Dokumentation. Sammlung tatsächlicher Nachweise und noch offener Tests; aktive Befunde/Abnahmen siehe [ROADMAP.md](ROADMAP.md).
 
+## Etappen 2.1a+b – Backup v3 und Restore
+
+Basis `4b0a1e2c9d07041162b2835b4ec95d316b0e0e6c`, 2027-01-01. Keine Paket- oder DB-Schemaänderung. Node 24, Chromium 158, Python Playwright, isolierte Loopback-Origin und Browserkontext (360×800 CSS-px, Touch/mobile emuliert), ausschließlich künstliche Fixtures.
+
+| Test | Befehl / Ergebnis | Status |
+|---|---|---|
+| DAT-F01 | `npm run test:backup`: 26 Tests; v3-, v1/v2-Formen, IDs, Referenzen aller Review-Modi, Datums-/Settings-Werte, ungültiges JSON, Sonderfelder, Größenlimit, mehrere Reviews je Karte | 26/26 PASS |
+| DAT-B01 | `scripts/backup-browser-smoke.py`: fünf echte IndexedDB-Tabellen, Snapshot, Datei-Parse und Restore; exakter Datenvergleich, Theme erhalten | PASS |
+| DAT-B02 | Ungültiger FK bei direkt aufgerufenem Restore/Merge; alter Zustand aller Tabellen und Settings unverändert | PASS |
+| DAT-B03 | Künstlicher Fehler beim Anlegen eines Cloze-Reviews, nach anderen Schreibvorgängen: Restore und Merge vollständig zurückgerollt | PASS |
+| DAT-B04 | Künstlicher LocalStorage-Quota-Fehler abortiert IDB; künstlicher IDB-Abort direkt nach Settings-Schreibvorgang stellt alte Settings wieder her, Tabellen unverändert | PASS |
+| DAT-B05 | v1 ohne Settings/Quiz/Cloze ersetzt alte Tabellen und behält lokale Einstellungen; v2 über UI bestätigt, Reload, Erfolgsmeldung, alte Cloze-Reviews entfernt | PASS |
+| DAT-B06 | Merge fügt alle fünf Tabellen mit neuen IDs und korrekten Beziehungen hinzu; lokale Settings unverändert | PASS (Append, keine Dedup-Freigabe) |
+| DAT-B07 | 360-px-UI: Export-Download v3 mit Cloze, separate Ersetzbestätigung, Zurück, ungültige Dateiauswahl entfernt vorherige Preview, Legacy-Warnung | PASS |
+| DAT-B08 | `npm run lint`, `npm run build`, `npm run test:pwa` | PASS |
+| DAT-B09 | Reale Android-Geräte, riesige Sicherungen, mehrere Tabs und abrupter Prozessabbruch, bereits beschädigte lokale Daten und wiederholter identischer Merge | UNTESTED / offen |
+
+Reproduktion: `npm run dev -- --host 127.0.0.1 --port 3000 --strictPort`, danach `python scripts/backup-browser-smoke.py --chromium-path /pfad/zu/chromium` (optional `--serverless` nur für isolierte Testumgebung). Die Testseite lädt echte Core-Module. Keine externen Dienste oder Test-Abhängigkeiten im App-Build. Build: JS 1077.79 kB (gzip 321.24), CSS 123.86 kB (gzip 22.21); 18 Precache-Einträge (1312.88 KiB), bestehende Chunk->500-kB-Warnung. Keine Performance-Freigabe.
+
+Entscheidungen/Grenzen: v3 verlangt alle fünf Tabellen, Legacy-Felder werden nur dort normalisiert, wo bisherige Formate sie nicht enthielten. 32 MiB/200.000 Datensätze als konservative vorläufige Schutzgrenze, nicht als gemessene Kapazität älterer Geräte. Ungültige lokale Beziehungen verhindern Export; Alt-Orphans werden nicht ungefragt gelöscht. Settings und IDB sind unterschiedliche Speicher; nachgewiesene Fehlerkompensation ist **keine** Garantie bei Prozessabbruch oder parallelen Tabs. V1/V2 können nicht enthaltene Lernhistorie nicht rekonstruieren. Deduplizierung und gleichnamige Decks in 2.1c. Sicherungen verbleiben im lokalen Workflow; keine echten Lerndaten im Test.
+
 ## Etappe 1.3c – echter Update-/Offline-Smoke-Test
 
 Basis `f6c053fbe99ffd548233c5277f79824651e7f4ff`, 2027-01-01. Alte Build-Quelle: 1.3a `4976faafdfe3e66e730e297d1483453bea844f99`, Git-Tree `1d32856f81dde30dc19958355955c339aa9f7f2b`; aus Git-Tree separat aufgebaut (npm-Abhängigkeiten vorhandenes node_modules, neuer Font unbenutzt im alten Build). Neuer Build aus 1.3b. Isolierter temporärer Python-Loopback-HTTP-Server mit wechselndem Dist-Verzeichnis und `Cache-Control: no-store`; keinerlei Produktionsdaten. Chromium 158.0.8127.0/Playwright, 360×800, Touch/DPR2 emuliert.

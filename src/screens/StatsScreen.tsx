@@ -5,7 +5,7 @@ import type { VokaOrbitBackup } from '../core/backup';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { TrendingUp, BookOpen, CheckCircle, Activity, Info, Database, Clock, Sun, Moon, Download, Upload, RotateCcw, GitMerge } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 
 export function StatsScreen({ theme = 'dark', onToggleTheme }: { theme?: 'dark' | 'light'; onToggleTheme?: () => void }) {
   const isLight = theme === 'light';
@@ -260,39 +260,62 @@ function BackupSection({ isLight }: { isLight: boolean }) {
   const [status, setStatus] = useState<BackupStatus>({ type: 'idle' });
   const [pendingBackup, setPendingBackup] = useState<VokaOrbitBackup | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const busyRef = useRef(false);
+  const [confirmReplace, setConfirmReplace] = useState(false);
+  const busy = status.type === 'loading';
+  useEffect(() => {
+    try {
+      const message = sessionStorage.getItem('vokaorbit_restore_notice');
+      if (message) {
+        sessionStorage.removeItem('vokaorbit_restore_notice');
+        setStatus({ type: 'success', message });
+      }
+    } catch { /* Optional success notice only. */ }
+  }, []);
+  const errorMessage = (err: unknown, fallback: string) => err instanceof Error ? err.message : fallback;
 
   const textPrimary   = isLight ? 'text-[#1E1B4B]'             : 'text-white';
   const textSecondary = isLight ? 'text-[rgba(30,27,75,0.60)]' : 'text-slate-400';
   const cardBg        = isLight ? 'light-glass-card'            : 'glass-card';
 
   const handleExport = async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     try {
       setStatus({ type: 'loading', message: 'Backup wird erstellt…' });
       await exportBackup();
       const now = new Date().toLocaleString('de-DE', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-      localStorage.setItem('vokaorbit_last_backup', now);
-      setStatus({ type: 'success', message: `Backup gespeichert — ${now}` });
-    } catch {
-      setStatus({ type: 'error', message: 'Backup konnte nicht erstellt werden.' });
-    }
+      try { localStorage.setItem('vokaorbit_last_backup', now); } catch { /* Download already initiated. */ }
+      setStatus({ type: 'success', message: `Backup-Download gestartet — ${now}` });
+    } catch (err) {
+      setStatus({ type: 'error', message: errorMessage(err, 'Backup konnte nicht erstellt werden.') });
+    } finally { busyRef.current = false; }
   };
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
     e.target.value = '';
+    if (!file || busyRef.current) return;
+    busyRef.current = true;
+    setPendingBackup(null);
+    setConfirmReplace(false);
     try {
       setStatus({ type: 'loading', message: 'Datei wird geprüft…' });
       const backup = await parseBackupFile(file);
       setPendingBackup(backup);
       setStatus({ type: 'idle' });
     } catch (err: unknown) {
-      setStatus({ type: 'error', message: err instanceof Error ? err.message : 'Ungültige Datei.' });
-    }
+      setStatus({ type: 'error', message: errorMessage(err, 'Ungültige Datei.') });
+    } finally { busyRef.current = false; }
   };
 
   const handleRestore = async (mode: 'replace' | 'merge') => {
-    if (!pendingBackup) return;
+    if (!pendingBackup || busyRef.current) return;
+    if (mode === 'replace' && !confirmReplace) {
+      setConfirmReplace(true);
+      return;
+    }
+    busyRef.current = true;
     const label = mode === 'replace' ? 'alle Daten ersetzt' : 'zusammengeführt';
     try {
       setStatus({ type: 'loading', message: mode === 'replace' ? 'Daten werden ersetzt…' : 'Daten werden zusammengeführt…' });
@@ -300,17 +323,21 @@ function BackupSection({ isLight }: { isLight: boolean }) {
         ? await restoreBackup(pendingBackup)
         : await mergeBackup(pendingBackup);
       setPendingBackup(null);
-      setStatus({
-        type: 'success',
-        message: `Erfolgreich ${label}: ${result.decks} Decks, ${result.cards} Karten, ${result.reviews} Reviews.`,
-      });
-      setTimeout(() => window.location.reload(), 1800);
-    } catch {
-      setStatus({ type: 'error', message: 'Fehler beim Einspielen des Backups.' });
-    }
+      setConfirmReplace(false);
+      const message = `Erfolgreich ${label}: ${result.decks} Decks, ${result.cards} Karten, ${result.reviews} Karten-, ${result.quizReviews} Quiz- und ${result.clozeReviews} Lückentext-Reviews.`;
+      setStatus({ type: 'success', message });
+      if (mode === 'replace') {
+        // Remount settings consumers immediately rather than leaving stale state active.
+        try { sessionStorage.setItem('vokaorbit_restore_notice', message); } catch { /* Optional notice. */ }
+        window.location.reload();
+      }
+    } catch (err) {
+      setStatus({ type: 'error', message: errorMessage(err, 'Fehler beim Einspielen des Backups.') });
+    } finally { busyRef.current = false; }
   };
 
-  const lastBackup = localStorage.getItem('vokaorbit_last_backup');
+  let lastBackup: string | null = null;
+  try { lastBackup = localStorage.getItem('vokaorbit_last_backup'); } catch { /* Optional metadata. */ }
 
   return (
     <div className="space-y-4">
@@ -366,11 +393,10 @@ function BackupSection({ isLight }: { isLight: boolean }) {
           <input ref={fileInputRef} type="file" accept=".json" onChange={handleFileSelect} className="hidden" />
         </div>
 
-        {/* Modul-Auswahl nach Datei-Auswahl */}
-        <AnimatePresence>
+        {/* Preview is unmounted immediately on a new selection; no stale action during exit. */}
           {pendingBackup && (
             <motion.div
-              initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
+              initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
               className={`rounded-2xl p-4 space-y-3 ${isLight ? 'bg-[rgba(30,27,75,0.06)] border border-[rgba(30,27,75,0.12)]' : 'bg-white/6 border border-white/10'}`}
             >
               <p className={`text-xs font-bold ${textPrimary}`}>
@@ -378,35 +404,40 @@ function BackupSection({ isLight }: { isLight: boolean }) {
                 {' — '}
                 {pendingBackup.data.decks.length} Decks, {pendingBackup.data.cards.length} Karten
               </p>
-              <p className={`text-[11px] ${textSecondary}`}>Wie soll das Backup eingespielt werden?</p>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => handleRestore('replace')}
-                  className="flex items-center gap-1.5 flex-1 justify-center bg-red-500/80 hover:bg-red-500 text-white font-bold py-2.5 rounded-xl text-xs transition-all"
-                >
-                  <RotateCcw size={13} /> Alles ersetzen
-                </button>
-                <button
-                  onClick={() => handleRestore('merge')}
-                  className="flex items-center gap-1.5 flex-1 justify-center bg-orbit-purple hover:bg-orbit-indigo text-white font-bold py-2.5 rounded-xl text-xs transition-all"
-                >
-                  <GitMerge size={13} /> Zusammenführen
-                </button>
-                <button
-                  onClick={() => setPendingBackup(null)}
-                  className={`px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${isLight ? 'text-[rgba(30,27,75,0.50)]' : 'text-slate-500 hover:text-slate-300'}`}
-                >
-                  Abbrechen
-                </button>
-              </div>
+              <p className={`text-xs ${textSecondary}`}>
+                Format {pendingBackup.version}: {pendingBackup.data.reviews.length} Karten-, {pendingBackup.data.quizReviews.length} Quiz- und {pendingBackup.data.clozeReviews.length} Lückentext-Reviews.
+              </p>
+              {pendingBackup.version < 3 && (
+                <p className="text-xs text-amber-500">Älteres Backup: Lückentext-Reviews fehlen in historischen Exporten{pendingBackup.version === 1 ? ', ggf. auch Quiz-Reviews' : ''}. Beim Ersetzen gehen nicht enthaltene lokale Reviews verloren.</p>
+              )}
+              {confirmReplace ? (
+                <>
+                  <p className="text-xs font-semibold text-red-400">Alle vorhandenen Decks, Karten und Reviews werden ersetzt. {pendingBackup.settings === null ? 'Lokale Einstellungen bleiben unverändert.' : 'Einstellungen aus der Datei werden übernommen (aktuelles Theme bleibt).'} Bitte vorher ein aktuelles Backup exportieren.</p>
+                  <button disabled={busy} onClick={() => handleRestore('replace')} className="w-full min-h-11 bg-red-600 text-white font-bold rounded-xl px-3 py-2 text-xs disabled:opacity-50">Alles endgültig ersetzen</button>
+                  <button disabled={busy} onClick={() => setConfirmReplace(false)} className={`w-full min-h-11 text-xs font-bold ${textSecondary}`}>Zurück</button>
+                </>
+              ) : (
+                <>
+                  <p className={`text-xs ${textSecondary}`}>Zusammenführen fügt Decks und Karten erneut hinzu, auch bei gleicher Datei. Einstellungen bleiben unverändert.</p>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <button disabled={busy} onClick={() => handleRestore('replace')} className="flex items-center gap-1.5 flex-1 justify-center bg-red-500/80 hover:bg-red-500 text-white font-bold min-h-11 px-2 py-2.5 rounded-xl text-xs disabled:opacity-50">
+                      <RotateCcw size={13} /> Alles ersetzen
+                    </button>
+                    <button disabled={busy} onClick={() => handleRestore('merge')} className="flex items-center gap-1.5 flex-1 justify-center bg-orbit-purple hover:bg-orbit-indigo text-white font-bold min-h-11 px-2 py-2.5 rounded-xl text-xs disabled:opacity-50">
+                      <GitMerge size={13} /> Zusammenführen
+                    </button>
+                    <button disabled={busy} onClick={() => { setPendingBackup(null); setConfirmReplace(false); }} className={`px-3 min-h-11 rounded-xl text-xs font-bold ${textSecondary}`}>Abbrechen</button>
+                  </div>
+                </>
+              )}
             </motion.div>
           )}
-        </AnimatePresence>
 
         {/* Status-Meldungen */}
         <AnimatePresence>
           {status.type !== 'idle' && (
             <motion.div
+              role="status" aria-live="polite"
               initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
               className={`rounded-xl px-4 py-3 text-xs font-semibold flex items-center gap-2
                 ${status.type === 'success' ? 'bg-emerald-500/15 text-emerald-400'
