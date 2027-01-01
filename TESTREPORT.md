@@ -2,6 +2,19 @@
 
 Statuskonvention V4: PASS (benanntes Kriterium erfüllt), FAIL (Test/Beleg zeigt Abweichung), BLOCKED (Voraussetzung fehlt), UNTESTED (nicht geprüft), N/A (nicht anwendbar). Ein statischer CODE-Befund ist kein Browser-/Geräte-PASS. Keine Abnahme durch reine Dokumentation. Sammlung tatsächlicher Nachweise und noch offener Tests; aktive Befunde/Abnahmen siehe [ROADMAP.md](ROADMAP.md).
 
+## Etappe 1.3a – Client-Build-Vertrauensgrenze
+
+Basis `e3dfb15bbcc6e1658822b1cc18dd917f340942b9`, 2027-01-01, gleiche Linux-/Node-/npm-Umgebung. Kein realer API-Key verwendet. Statische Quelle: keine `GEMINI_API_KEY`, `@google/genai` oder `import.meta.env`-Nutzung in `src/`; nur die frühere Vite-Define-Konfiguration. Schutz bestehender Origin, PWA-Optionen, Quell- und Datenmodelle; Abhängigkeiten unverändert.
+
+| Test | Beleg / Ergebnis | Status |
+|---|---|---|
+| KEY-01 | `npm run lint`, Exit 0 | PASS |
+| KEY-02 | `GEMINI_API_KEY=VOKAORBIT_DUMMY_ONLY_1_3A_20270101 npm run build`, Exit 0; `grep -R -F` sucht Sentinel-Verwendung in `dist`: nicht vorhanden | PASS |
+| KEY-03 | `resolveConfig({}, 'build')` unter Dummy-Env: kein `GEMINI_API_KEY`-Define vorhanden | PASS |
+| KEY-04 | JS/CSS-Build-Assets unverändert gegenüber 1.2 (`index-CK_TFtsY.js`, `index-CyjrZhih.css`); bestehende Warnungen Chunk-Größe/Fontextern weiterhin offen | PASS (Build-Namen, keine Gerätefreigabe) |
+
+Kein Security-Volltest oder Nachweis eines früheren Leaks. Paket `@google/genai` bleibt vorerst unverändert; unbenutzte Abhängigkeiten in späterer gezielter Analyse prüfen.
+
 ## Etappe 1.2 – Dokumentationskonsolidierung
 
 Datum: 2027-01-01. Geprüfte Ausgangsbasis `6668db18f521a16446ccf5038dbbeae2eb34deba`; Git-Tree `0feec0cf23ce34dd453ccd74aed00f1b4843a830`. Keine Runtimeänderung geplant. V4-Standard, Schwerpunkt M01/M02/M09/M10/M12. Tests mit Node 24.24.0, npm 11.21.3 in Linux-Umgebung.

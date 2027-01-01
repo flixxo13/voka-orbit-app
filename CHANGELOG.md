@@ -2,6 +2,10 @@
 
 Keine Produktversion/Freigabe durch diese Etappen-ID. Der Git-Commit ist die genaue Codebasis; der getestete Stand ist in [TESTREPORT.md](TESTREPORT.md) dokumentiert.
 
+## 2027-01-01 – Etappe 1.3a (Kandidat)
+- Unbenutzte Vite-Definition für `process.env.GEMINI_API_KEY` und globales `loadEnv` entfernt; externe KI-Prompt-Workflows bleiben unverändert. Kein reales Secret geprüft/veröffentlicht. Keine Paket-, UI-, Datenbank- oder Origin-Änderung.
+- Typprüfung, Build mit synthetischem Dummy-Wert, Prüfung der aufgelösten Vite-Konfiguration und Suche im Build bestanden. Nutzerfreigabe für weitere kohärente Etappen ohne zwingenden Gerätetest dokumentiert.
+
 ## 2027-01-01 – Etappe 1.2 (Kandidat)
 - Aktuelles Backlog mit Befund-IDs VO-001 bis VO-025, Prioritäten, Fachquellen und Prüfbedingungen aufgebaut; bisherige Planungen und QA-Notizen bleiben unverändert.
 - Alte 18 QA-Befunde gegen den heutigen Code eingeordnet; Teilkorrekturen nicht als vollständige Fehlerfreiheit bewertet.
