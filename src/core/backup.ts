@@ -1,8 +1,10 @@
 import { db } from './storage-local';
 import type { Review } from './storage-local';
-import { BACKUP_VERSION, MAX_BACKUP_BYTES, backupCounts, parseBackupText, validateBackup, validateBackupSettings, type VokaOrbitBackup, type ImportResult } from './backup-format';
+import { planBackupMerge, type MergeResult } from './backup-merge';
+import { BACKUP_VERSION, MAX_BACKUP_BYTES, MAX_RECORDS, backupCounts, parseBackupText, validateBackup, validateBackupSettings, type VokaOrbitBackup, type ImportResult } from './backup-format';
 
 export type { VokaOrbitBackup, ImportResult } from './backup-format';
+export type { MergeResult } from './backup-merge';
 const SETTINGS_KEY = 'vokaorbit_settings_v2';
 const allTables = [db.decks, db.cards, db.reviews, db.quizReviews, db.clozeReviews];
 
@@ -90,32 +92,49 @@ export async function restoreBackup(input: VokaOrbitBackup): Promise<ImportResul
   return backupCounts(data);
 }
 
-/** Append import with a complete transaction and strict ID mapping. Deduplication is a separate planned step. */
-export async function mergeBackup(input: VokaOrbitBackup): Promise<ImportResult> {
+/** Non-destructive, transactional merge; compute identities inside the write transaction. */
+export async function mergeBackup(input: VokaOrbitBackup): Promise<MergeResult> {
   const { data } = validateBackup(input);
   return db.transaction('rw', allTables, async () => {
+    const [decks, cards, reviews, quizReviews, clozeReviews] = await Promise.all([
+      db.decks.toArray(), db.cards.toArray(), db.reviews.toArray(), db.quizReviews.toArray(), db.clozeReviews.toArray(),
+    ]);
+    // Do not guess links in a damaged local database or silently discard data.
+    let local;
+    try {
+      local = validateBackup({version: BACKUP_VERSION, app: 'VokaOrbit', exportedAt: Date.now(), settings: null,
+        data: {decks, cards, reviews, quizReviews, clozeReviews}}).data;
+    } catch (error) {
+      throw new Error('Lokale Daten sind nicht konsistent. Zusammenführen wurde ohne Änderung abgebrochen. ' +
+        (error instanceof Error ? error.message : ''));
+    }
+    const {insert, existingCards, result} = planBackupMerge(local, data);
+    const total = Object.values(backupCounts(local)).reduce((sum,n)=>sum+n,0) +
+      Object.values(result.added).reduce((sum,n)=>sum+n,0);
+    if (total > MAX_RECORDS) throw new Error('Das zusammengeführte Backup hätte mehr als 200.000 Datensätze. Es wurde nichts geändert.');
     const deckIdMap = new Map<number, number>();
-    const cardIdMap = new Map<number, number>();
-    for (const deck of data.decks) {
-      const { id, ...deckData } = deck;
-      deckIdMap.set(id!, await db.decks.add(deckData) as number);
+    const cardIdMap = new Map(existingCards);
+    // Bulk writes limit per-row async overhead on mobile; key order matches input.
+    if (insert.decks.length) {
+      const keys = await db.decks.bulkAdd(insert.decks.map(({id: _id,...row})=>row), {allKeys: true});
+      insert.decks.forEach((deck,i)=>deckIdMap.set(deck.id!, Number(keys[i])));
     }
-    for (const card of data.cards) {
-      const { id, deckId, ...cardData } = card;
-      const mappedDeckId = deckIdMap.get(deckId);
-      if (mappedDeckId === undefined) throw new Error('Backup-Deck konnte nicht zugeordnet werden.');
-      cardIdMap.set(id!, await db.cards.add({ ...cardData, deckId: mappedDeckId }) as number);
+    if (insert.cards.length) {
+      const keys = await db.cards.bulkAdd(insert.cards.map(({id: _id,deckId,...row})=>{
+        const mapped = deckIdMap.get(deckId);
+        if (mapped === undefined) throw new Error('Backup-Deck konnte nicht zugeordnet werden.');
+        return {...row, deckId: mapped};
+      }), {allKeys: true});
+      insert.cards.forEach((card,i)=>cardIdMap.set(card.id!, Number(keys[i])));
     }
-    function remap(records: Review[]): Review[] {
-      return records.map(({ id: _id, cardId, ...review }) => {
-        const mappedCardId = cardIdMap.get(cardId);
-        if (mappedCardId === undefined) throw new Error('Backup-Karte konnte nicht zugeordnet werden.');
-        return { ...review, cardId: mappedCardId };
-      });
-    }
-    await db.reviews.bulkAdd(remap(data.reviews));
-    await db.quizReviews.bulkAdd(remap(data.quizReviews));
-    await db.clozeReviews.bulkAdd(remap(data.clozeReviews));
-    return backupCounts(data);
+    const remap = (records: Review[]): Review[] => records.map(({id: _id,cardId,...row})=>{
+      const mapped = cardIdMap.get(cardId);
+      if (mapped === undefined) throw new Error('Backup-Karte konnte nicht zugeordnet werden.');
+      return {...row, cardId: mapped};
+    });
+    if (insert.reviews.length) await db.reviews.bulkAdd(remap(insert.reviews));
+    if (insert.quizReviews.length) await db.quizReviews.bulkAdd(remap(insert.quizReviews));
+    if (insert.clozeReviews.length) await db.clozeReviews.bulkAdd(remap(insert.clozeReviews));
+    return result;
   });
 }

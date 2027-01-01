@@ -2,6 +2,12 @@
 
 Keine Produktversion/Freigabe durch diese Etappen-ID. Der Git-Commit ist die genaue Codebasis; der getestete Stand ist in [TESTREPORT.md](TESTREPORT.md) dokumentiert.
 
+## 2027-01-01 – Etappe 2.1c (Kandidat)
+- Transaktionaler Merge mit exaktem Inhaltsvergleich, eindeutiger Ergänzung aller drei Review-Modi, Mehrfachimport ohne neue Kopien im unveränderten Datenstand. Mehrdeutige Deck-/Kartenidentitäten und widersprüchliche Review-Zeitpunkte bleiben getrennt. Keine Alt-Duplikate gelöscht, keine globale ID-Migration.
+- Neue und übersprungene Datensätze im UI getrennt gemeldet; Bulk-Writes, Schutzgrenze für zusammengeführten Datensatzumfang. Keine DB-/Paket-Version geändert.
+- Fälligkeit, aktuelle Review-Auswahl bei Schreibvorgängen und Statistikdetails verwenden neuesten Review nach Zeit (ID als deterministischer Tie-Breaker); kein Wechsel des SRS-Modells, keine Änderung der Session-/XP-Regeln.
+- Historische Ideen und Strategiedokumente kritisch begonnen; Originale unverändert, Quelle und Vertiefungsplan in KONZEPTPRUEFUNG.md. Kein Telegram-/Cloudzwang und keine unbestätigten Marktbehauptungen übernommen.
+
 ## 2027-01-01 – Etappen 2.1a+b (Kandidat)
 - Backupformat v3: alle fünf Tabellen und Einstellungen, strikte gemeinsame Prüfung vor Export/Import; bekannte v1/v2-Formen lesbar, fehlende Legacy-Reviews explizit angezeigt.
 - Restore ersetzt alle fünf Tabellen transaktional; Settings-Schreibfehler abortieren, bei nachträglichem IDB-Abbruch Settings-Kompensation. Kein DB-Schemawechsel, keine Paketänderung.

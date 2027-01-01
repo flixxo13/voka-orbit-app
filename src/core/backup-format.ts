@@ -3,7 +3,7 @@ import type { Card, ClozeReview, Deck, QuizReview, Review } from './storage-loca
 // Backup schema version is independent of IndexedDB schema version.
 export const BACKUP_VERSION = 3;
 export const MAX_BACKUP_BYTES = 32 * 1024 * 1024;
-const MAX_RECORDS = 200_000;
+export const MAX_RECORDS = 200_000;
 
 export interface BackupData {
   decks: Deck[];

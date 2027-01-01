@@ -10,7 +10,7 @@
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
     "test:pwa": "node scripts/check-pwa-assets.mjs",
-    "test:backup": "node --import tsx --test tests/backup-format.test.ts"
+    "test:backup": "node --import tsx --test tests/backup-format.test.ts tests/backup-merge.test.ts tests/review-state.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "6.0.2",

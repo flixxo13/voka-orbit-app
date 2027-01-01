@@ -1,6 +1,6 @@
 # VokaOrbit – kumulative Entwicklungsroadmap
 
-Stand: 2027-01-01 · Basis: `4b0a1e2c9d07041162b2835b4ec95d316b0e0e6c` (Etappe 1.3c). Diese Datei ist das einzige aktive Backlog. [CONTEXT.md](CONTEXT.md) enthält den aktuellen Projektvertrag, [TESTREPORT.md](TESTREPORT.md) die Nachweise. Alte Fachkonzepte bleiben unverändert und werden gezielt konsultiert. Ihre Aussagen über Markt, Implementierungsstand und externe Dienste sind keine aktuellen Nachweise.
+Stand: 2027-01-01 · Basis: `6679e1ba434e5252a24299047c1bf305fecb431e` (Etappe 2.1a+b). Diese Datei ist das einzige aktive Backlog. [CONTEXT.md](CONTEXT.md) enthält den aktuellen Projektvertrag, [TESTREPORT.md](TESTREPORT.md) die Nachweise. Alte Fachkonzepte bleiben unverändert und werden gezielt konsultiert. Ihre Aussagen über Markt, Implementierungsstand und externe Dienste sind keine aktuellen Nachweise.
 
 ## Reihenfolge und Abnahme
 
@@ -14,8 +14,8 @@ Stand: 2027-01-01 · Basis: `4b0a1e2c9d07041162b2835b4ec95d316b0e0e6c` (Etappe 1
 | 1.3c | Offline-/Update-Prüfung | Frische Installation, Wiederöffnen ohne Netz, Update, Reload, bestehende Daten erhalten; Android-/Desktop-Abnahme; kein erzwungenes Cache-/Datenlöschen | Browser-Update/Offline PASS; echte Installation/Geräte offen |
 | 2.1a | Datenvertrag/Backup-Export | Vertrag und Fixtures für alle 5 Tabellen + Settings; Versionierung und ältere Exporte; neuen Export erst mit kompatiblem Restore freischalten | Format v3 + Fixtures PASS |
 | 2.1b | Validierung/Restore | Parse, Typen, IDs, Referenzen, Schema, Grenzen vor Schreibvorgang; ungültiges Backup bewirkt keine destruktiven Änderungen; vollständiger Roundtrip | Unit/Browser PASS; Geräte und Crash-Recovery offen |
-| 2.1c | Merge/Sicherung | Explizite Identitäts- und Konfliktregel (auch gleichnamige Decks), zweimal identischen Import ohne Duplikate; keine Fremdreferenz/Teilimporte; Wiederherstellung bei Fehler | Nächster Schritt: Duplikat-/Konfliktregel; Transaktion und Mapping PASS |
-| 2.2 | DB-Integrität | Karten-/Decklöschung inkl. aller drei Review-Tabellen transaktional; andere Decks bleiben unverändert; Alt-Orphans gesondert bewerten, nie ungefragt bereinigen | Offen |
+| 2.1c | Merge/Sicherung | Explizite Identitäts- und Konfliktregel (auch gleichnamige Decks), zweimal identischen Import ohne Duplikate; keine Fremdreferenz/Teilimporte; Wiederherstellung bei Fehler | Test der konservativen Identitätsregel PASS; echte Geräte offen |
+| 2.2 | DB-Integrität | Karten-/Decklöschung inkl. aller drei Review-Tabellen transaktional; andere Decks bleiben unverändert; Alt-Orphans gesondert bewerten, nie ungefragt bereinigen | Nächster Schritt |
 | 3 | Zustand/Statistiken | Ein Settings-Owner, klare XP-/Streak- und Kartenstatusregeln; Abbruch/Reload erhalten bewerteten Fortschritt; Zähler konsistent | Offen |
 | 4 | Scheduler/Lernlogik | Regeln und Fixtures für alle vier Grades, Abbruch, Fälligkeit, Grenzen bei Wiederholungen; FSRS-Option mit Migrationsplan erst nach Vergleich | Offen |
 | 5 | Lernmodi | Karteikarten, Quiz, Cloze, Hints; Sprach-/Mehrwortfälle, eindeutige Antworten, kleine Decks, leere Sessions, negative Tests | Offen |
@@ -38,12 +38,12 @@ Status `CODE` = im Code belegtes Problem, kein Laufzeittest; `PRÜFEN` = gemelde
 | VO-004 | P0 | `vite.config.ts` definiert `process.env.GEMINI_API_KEY` für Client-Build; kein aktiver Consumer in src belegt | 1.3a; entfernen falls ungenutzt; Test-Build mit Dummy-Key, kein Schlüssel im Client; kein realer Leak behauptet | Config-/Dummy-Build PASS |
 | VO-005 | P1 | Vollständiger Offline-Start, Update/Origin und PWA-Installierbarkeit nicht abgenommen | 1.3c; Browser offline/online und gleicher Origin-Test | Browser-Smoke/Update PASS; Geräteinstallation und weitere Szenarien offen |
 | VO-006 | P0 | `backup.ts` v2 enthält keine `clozeReviews`; Restore lässt alte Cloze-Daten stehen | 2.1a/b; sämtliche Reviews vergleichen, ID-Kollisionen vermeiden, Altbackup-Hinweis | Behoben in 2.1a/b, DAT-B01/B05; Geräte offen |
-| VO-007 | P0 | Merge legt jedes Deck/Karte neu an; frühere fehlende Transaktion und Fallback auf alte IDs in 2.1a/b behoben | 2.1c; wiederholter Import, gleichnamige Decks, Teilfehler und Referenzen | Teilweise: DAT-B03/B06 PASS, Duplikate offen |
+| VO-007 | P0 | Alt-Merge legte jedes Deck/Karte neu an; 2.1c erkennt exakte Inhalte, eindeutige Review-Ergänzungen und schützt Konflikte | 2.1c; wiederholter Import, gleichnamige Decks, Teilfehler und Referenzen | DAT-M01–05 PASS; keine globale Identität, alte Duplikate bleiben |
 | VO-008 | P0 | Backup-Validierung prüft Arrays, aber nicht Zeilen/IDs/Settings, Größe/Beziehungen; Settings-Restore früher außerhalb IDB-Transaktion; getrennte Speicher bleiben | 2.1b; falsche Typen/FKs/Duplikate, Fehler zwischen IDB und LocalStorage; Recovery statt erfundener Cross-Storage-Atomarität | DAT-F01/B02–04 PASS; Prozessabbruch/mehrere Tabs offen |
 | VO-009 | P0 | Deck-/Kartenlöschung überspringt Cloze-Reviews, nicht atomar (`DeckScreen`, `CardManagementScreen`) | 2.2; drei Review-Tabellen, Fehler-Rollback, unbeteiligte Daten | CODE |
 | VO-010 | P0 | Separate `useSettings()`-Instanzen in App/Learn/Quiz schreiben denselben LocalStorage-Key; Return-Werte aus State-Updater prüfen | 3; XP-Aufrufe, Level, Theme, Profil, Streak synchron und nach Reload | CODE |
 | VO-011 | P0 | Review-Speicherung nach Animationstimer in Learn/Cloze; Timer bei Unmount gelöscht; Quiz-Write nicht awaited im Screen | 3/5; sofortiges Verlassen nach Bewertung, langsame/fehlerhafte DB, Doppeltap | CODE |
-| VO-012 | P1 | `useStats`: eindeutige reviewed cards, aber Due/Overdue zählen Records; „gelernt“ bei später vergessener Karte unklar; Deck-Aktivstatus/Zähler abweichend gemeldet | 3; aktiv/inaktiv, neu/fällig/vergessen, 1 vs. mehrere Reviews, kein negativer Zähler | CODE/PRÜFEN |
+| VO-012 | P1 | `useStats`: Due/Overdue und Detailansicht in 2.1c auf neuesten Review umgestellt; „gelernt“ bei später vergessener Karte unklar; Deck-Aktivstatus/Zähler abweichend gemeldet | 3; aktiv/inaktiv, neu/fällig/vergessen, 1 vs. mehrere Reviews, kein negativer Zähler | Teilweise DAT-M06 PASS; Statistik-UI und fachliche Zähler offen |
 | VO-013 | P1 | Again-Requeue vorhanden (`useSession`); wiederholte schwere Karten, Neustart, Streak-Länge 20, freiwilliges Lernen nicht fälliger Karten | 4; begrenzte Wiederholungen, definierte Zähler, Tages-/Session-Streak abgrenzen, Abbruch | PRÜFEN |
 | VO-014 | P1 | `fsrs.ts` ist eigener Interval-/Ease-Scheduler, kein vollständiges FSRS | 4; fachliche Vergleichstests, Kompatibilität, keine stille Umstellung | CODE |
 | VO-015 | P1 | Quiz-Optionen biased shuffle im Hook trotz Fisher-Yates im Core; doppelte Antwortwerte/kleine Decks möglich; Beispiele beim Wechsel prüfen | 5; eindeutige Optionen, korrekte Antwort genau einmal, Restart, Fehlerzustand | CODE/PRÜFEN |
@@ -57,8 +57,12 @@ Status `CODE` = im Code belegtes Problem, kein Laufzeittest; `PRÜFEN` = gemelde
 | VO-023 | P3 | Eselsbrücken, Visualisierung, adaptive Schwierigkeit und drei Lernphasen, optionale Sprach-/Beispielsatzmethoden | 8; Einzel-Spezifikation und Lernziel, keine Pflicht-KI/API | IDEE |
 | VO-024 | P3 | Marktrecherche, Telegram/Cloud-/Monetarisierungskonzepte, mögliche zukünftige Native-Schnittstelle | 9; nur mit Nutzerentscheidung und Datenschutz-/Offline-Vertrag | IDEE |
 | VO-025 | P1 | Fehlerzustände bei Quiz/Cloze-Laden und fehlgeschlagenen Schreibvorgängen; klassischer Hook hat try/finally | 3/5; DB-Fehler, kein Hängen im Spinner, „erneut versuchen“ | CODE |
+| VO-026 | P2 | Backup-Erinnerung und Speicherstatus aus strategic_analysis/UI_UX_OrbitScreen; persist()-Anfrage vorhanden, keine belegte Sicherung durch persist() | 6/9; sachlicher lokaler Status, letzte Download-Auslösung, optionaler Reminder, 360px ohne Überdeckung | IDEE |
+| VO-027 | P2 | Globale stabile Deck-/Kartenidentität fehlt; konservativer Merge erhält abweichende Decks separat, kein Änderungs-Sync | 9; nur mit Migrations-/Konfliktvertrag, Backup-Kompatibilität, keine automatische Alt-Deduplizierung | IDEE |
 
 ## Fachquellen und bestehende Planung (unverändert)
+
+[KONZEPTPRUEFUNG.md](KONZEPTPRUEFUNG.md) dokumentiert die begonnene kritische Prüfung der bestehenden Ideen und den Vertiefungsplan nach Fachgebiet. Originale bleiben unverändert.
 
 | Dokument | Verwendung |
 |---|---|

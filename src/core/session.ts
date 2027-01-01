@@ -1,4 +1,5 @@
 import { db, type Card, type Review } from './storage-local';
+import { latestReviewsByCard } from './review-state';
 
 export async function getDueCards(deckId?: number, limit: number = 20) {
   // 1. Get all active decks first (handle undefined as active for backward compatibility)
@@ -25,9 +26,10 @@ export async function getDueCards(deckId?: number, limit: number = 20) {
     relevantReviews = await db.reviews.where('cardId').anyOf(allCardIds).toArray();
   }
   
-  const dueReviews = relevantReviews.filter(r => r.nextDueAt <= now);
+  const currentReviews = latestReviewsByCard(relevantReviews);
+  const dueReviews = [...currentReviews.values()].filter(r => r.nextDueAt <= now);
   const dueCardIds = new Set(dueReviews.map(r => r.cardId));
-  const reviewedCardIds = new Set(relevantReviews.map(r => r.cardId));
+  const reviewedCardIds = new Set(currentReviews.keys());
   
   const newCards = allCards.filter(c => !reviewedCardIds.has(c.id!));
   const dueCards = allCards.filter(c => dueCardIds.has(c.id!));

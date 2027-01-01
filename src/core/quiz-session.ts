@@ -1,5 +1,6 @@
 import { db, type Card, type QuizReview } from './storage-local';
 import { calculateNextReview } from './fsrs';
+import { latestReview, latestReviewsByCard } from './review-state';
 
 export async function getQuizCards(deckId?: number, limit: number = 20) {
   const allDecks = await db.decks.toArray();
@@ -16,14 +17,11 @@ export async function getQuizCards(deckId?: number, limit: number = 20) {
   }
 
   const now = Date.now();
-  const dueReviews = await db.quizReviews
-    .where('nextDueAt')
-    .belowOrEqual(now)
-    .toArray();
+  const ids = allCards.map(card=>card.id!).filter(id=>id !== undefined);
+  const currentReviews = latestReviewsByCard(ids.length ? await db.quizReviews.where('cardId').anyOf(ids).toArray() : []);
+  const dueCardIds = new Set([...currentReviews.values()].filter(r=>r.nextDueAt <= now).map(r=>r.cardId));
+  const reviewedCardIds = new Set(currentReviews.keys());
 
-  const dueCardIds = new Set(dueReviews.map(r => r.cardId));
-  const reviewedCardIds = new Set((await db.quizReviews.toArray()).map(r => r.cardId));
-  
   const newCards = allCards.filter(c => !reviewedCardIds.has(c.id!));
   const dueCards = allCards.filter(c => dueCardIds.has(c.id!));
   
@@ -60,7 +58,7 @@ export async function getDistractors(card: Card, count: number = 2): Promise<str
 }
 
 export async function submitQuizReview(cardId: number, grade: number) {
-  const existingReview = await db.quizReviews.where('cardId').equals(cardId).first();
+  const existingReview = latestReview(await db.quizReviews.where('cardId').equals(cardId).toArray());
   
   const nextReview = calculateNextReview(
     grade,

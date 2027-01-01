@@ -73,7 +73,7 @@ TEST = """async () => {
   equal(legacy.data.quizReviews,[],'old restore removes stale quiz');
   equal(legacy.settings,{theme:'light',xp:101},'legacy missing settings unchanged');
   const result=await mergeBackup(target);
-  equal(Object.values(result),[1,1,1,1,1],'merge counts');
+  equal(Object.values(result.added),[1,1,1,1,1],'merge counts');
   const merged=await snap();
   equal(merged.settings,legacy.settings,'merge preserves settings');
   const addedDeck=merged.data.decks.find(d=>d.name==='Target');
@@ -83,7 +83,65 @@ TEST = """async () => {
     check(merged.data[t].some(r=>r.cardId===addedCard.id),'remapped '+t);
   }
   check(merged.data.decks.length===2 && merged.data.cards.length===2,'appends');
-  return ['v3 complete roundtrip','invalid restore/merge unchanged','restore/merge IDB rollback','settings quota rollback','post-settings commit abort compensation','v1 restore clears stale quiz/cloze','merge remaps all modes and retains settings'];
+  const repeated=await mergeBackup(target);
+  equal(Object.values(repeated.added),[0,0,0,0,0],'repeat adds nothing');
+  equal(await snap(),merged,'repeat unchanged all five tables/settings');
+  const newer=structuredClone(target);
+  for (const t of ['reviews','quizReviews','clozeReviews']) newer.data[t].push({...newer.data[t][0],id:999,reviewedAt:300,nextDueAt:400});
+  const extra=await mergeBackup(newer);
+  equal(Object.values(extra.added),[0,0,1,1,1],'only new reviews');
+  const extended=await snap();
+  equal(extended.data.decks,merged.data.decks,'decks unchanged');
+  equal(extended.data.cards,merged.data.cards,'cards unchanged');
+  for(const t of ['reviews','quizReviews','clozeReviews']) {
+    check(extended.data[t].length===merged.data[t].length+1,'history extended '+t);
+    check(extended.data[t].some(r=>r.reviewedAt===300 && r.cardId===addedCard.id),'history correctly mapped '+t);
+  }
+  equal(Object.values((await mergeBackup(newer)).added),[0,0,0,0,0],'newer repeated no-op');
+  equal(await snap(),extended,'newer unchanged');
+  const clash=structuredClone(target);clash.data.cards[0].back='different meaning';
+  const collision=await mergeBackup(clash);
+  equal(Object.values(collision.added),[1,1,1,1,1],'same name different content copied');
+  check(collision.separateDecks===1,'same name conflict count');
+  const separate=await snap();
+  equal(Object.values((await mergeBackup(clash)).added),[0,0,0,0,0],'conflicting deck repeated no-op');
+  equal(await snap(),separate,'conflict copy unchanged');
+  const concurrent=fixture(500,'Concurrent');
+  const parallel=await Promise.all([mergeBackup(concurrent),mergeBackup(concurrent)]);
+  equal(parallel.map(r=>r.added.decks).sort(),[0,1],'concurrent identical merges serialized');
+  const afterConcurrent=await snap();
+  check(afterConcurrent.data.decks.filter(d=>d.name==='Concurrent').length===1,'concurrent no duplicate');
+  await db.clozeReviews.add(review(9999,999999));
+  const rawBefore=await db.clozeReviews.toArray();
+  await fail(()=>mergeBackup(target),'damaged local data blocks merge');
+  equal(await db.clozeReviews.toArray(),rawBefore,'orphan remains, no unsolicited cleanup');
+  await db.clozeReviews.delete(9999);
+  equal(await snap(),afterConcurrent,'synthetic orphan removal restores baseline');
+  // Multiple history rows must not make a currently future-due card immediately due.
+  const scheduled=fixture(700,'Schedule');
+  const now=Date.now();
+  scheduled.data.cards=[0,1,2].map(n=>({id:710+n,deckId:700,front:'hello',back:'hallo',exampleFront:'Hello there!',exampleBack:'Hallo!',createdAt:100+n}));
+  for(const t of ['reviews','quizReviews','clozeReviews']) {
+    scheduled.data[t]=scheduled.data.cards.flatMap((card,i)=>[
+      {...review(800+i*2,card.id),reviewedAt:100,nextDueAt:200},
+      {...review(801+i*2,card.id),reviewedAt:now-1000,nextDueAt:now+86400000,interval:7}
+    ]);
+  }
+  await restoreBackup(scheduled);
+  const {getDueCards}=await import('/src/core/session.ts');
+  const {getQuizCards,submitQuizReview}=await import('/src/core/quiz-session.ts');
+  const {getClozeCards,submitClozeReview}=await import('/src/core/cloze-session.ts');
+  equal((await getDueCards(700)).length,0,'older due review ignored in card mode');
+  equal((await getQuizCards(700)).length,0,'older due review ignored in quiz mode');
+  equal((await getClozeCards()).length,0,'older due review ignored in cloze mode');
+  await submitQuizReview(710,3); await submitClozeReview(710,3);
+  for(const t of ['quizReviews','clozeReviews']) {
+    equal((await db[t].get(800)).reviewedAt,100,'old review not overwritten '+t);
+    equal((await db[t].get(801)).interval,17.5,'latest interval used '+t);
+  }
+  // Return to the earlier fixture for the existing v2 UI test.
+  await restoreBackup({...target,data:merged.data,settings:merged.settings});
+  return ['v3 complete roundtrip','invalid restore/merge unchanged','restore/merge IDB rollback','settings quota rollback','post-settings commit abort compensation','v1 restore clears stale quiz/cloze','merge remaps all modes and retains settings','repeat no-op','new reviews only and repeat no-op','same-name differing content separate and repeat no-op','parallel identical imports serialized','damaged local data blocks merge','latest review controls all three due queries and quiz/cloze writes'];
 }"""
 
 with sync_playwright() as p:
@@ -109,6 +167,10 @@ with sync_playwright() as p:
     data = json.loads(Path(downloaded.value.path()).read_text())
     assert data["version"] == 3 and len(data["data"]["clozeReviews"]) == 1
     inp = page.locator('input[type=file][accept=".json"]')
+    inp.set_input_files({"name":"test.json","mimeType":"application/json","buffer":json.dumps(data).encode()})
+    page.get_by_role("button", name="Zusammenführen", exact=True).click()
+    page.get_by_text("Neu: 0 Decks, 0 Karten", exact=False).wait_for()
+    print("PASS: identical UI merge reports zero new records")
     inp.set_input_files({"name":"test.json","mimeType":"application/json","buffer":json.dumps(data).encode()})
     page.get_by_role("button", name="Alles ersetzen", exact=True).click()
     page.get_by_role("button", name="Alles endgültig ersetzen").wait_for()

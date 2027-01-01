@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../core/storage-local';
+import { latestReviewsByCard } from '../core/review-state';
 
 export function useStats(deckId?: number) {
   const stats = useLiveQuery(async () => {
@@ -22,14 +23,7 @@ export function useStats(deckId?: number) {
     const newCards = Math.max(0, totalCards - totalReviewed);
 
     // Latest review per card for learning stages
-    const latestReviewPerCard = new Map<number, typeof deckReviews[0]>();
-    for (const r of deckReviews) {
-      const existing = latestReviewPerCard.get(r.cardId);
-      if (!existing || r.reviewedAt > existing.reviewedAt) {
-        latestReviewPerCard.set(r.cardId, r);
-      }
-    }
-    const latestReviews = Array.from(latestReviewPerCard.values());
+    const latestReviews = [...latestReviewsByCard(deckReviews).values()];
 
     // Learning stages
     const learning = latestReviews.filter(r => r.interval < 1).length;
@@ -46,8 +40,8 @@ export function useStats(deckId?: number) {
     today.setHours(0, 0, 0, 0);
     const todayMs = today.getTime();
 
-    const dueNow = deckReviews.filter(r => r.nextDueAt <= now).length;
-    const overdueCount = deckReviews.filter(r => r.nextDueAt < todayMs).length;
+    const dueNow = latestReviews.filter(r => r.nextDueAt <= now).length;
+    const overdueCount = latestReviews.filter(r => r.nextDueAt < todayMs).length;
     const totalDue = dueNow + newCards;
     
     // Decks info
@@ -84,9 +78,11 @@ export function useDetailedCardStats() {
     const reviews = await db.reviews.toArray();
     const decks = await db.decks.toArray();
     
+    const current = latestReviewsByCard(reviews);
+    const deckMap = new Map(decks.map(d=>[d.id,d]));
     return cards.map(card => {
-      const review = reviews.find(r => r.cardId === card.id);
-      const deck = decks.find(d => d.id === card.deckId);
+      const review = card.id === undefined ? undefined : current.get(card.id);
+      const deck = deckMap.get(card.deckId);
       return {
         ...card,
         review,

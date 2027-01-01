@@ -1,5 +1,6 @@
 import { db, type Card, type ClozeReview } from './storage-local';
 import { calculateNextReview } from './fsrs';
+import { latestReview, latestReviewsByCard } from './review-state';
 
 export interface ClozeData {
   card: Card;
@@ -91,14 +92,11 @@ export async function getClozeCards(limit: number = 15): Promise<ClozeData[]> {
   allCards = allCards.filter(c => activeDeckIds.has(c.deckId) && (c.exampleFront || c.exampleBack));
 
   const now = Date.now();
-  const dueReviews = await db.clozeReviews
-    .where('nextDueAt')
-    .belowOrEqual(now)
-    .toArray();
+  const ids = allCards.map(card=>card.id!).filter(id=>id !== undefined);
+  const currentReviews = latestReviewsByCard(ids.length ? await db.clozeReviews.where('cardId').anyOf(ids).toArray() : []);
+  const dueCardIds = new Set([...currentReviews.values()].filter(r=>r.nextDueAt <= now).map(r=>r.cardId));
+  const reviewedCardIds = new Set(currentReviews.keys());
 
-  const dueCardIds = new Set(dueReviews.map(r => r.cardId));
-  const reviewedCardIds = new Set((await db.clozeReviews.toArray()).map(r => r.cardId));
-  
   const newCards = allCards.filter(c => !reviewedCardIds.has(c.id!));
   const dueCards = allCards.filter(c => dueCardIds.has(c.id!));
   
@@ -115,7 +113,7 @@ export async function getClozeCards(limit: number = 15): Promise<ClozeData[]> {
 }
 
 export async function submitClozeReview(cardId: number, grade: number) {
-  const existingReview = await db.clozeReviews.where('cardId').equals(cardId).first();
+  const existingReview = latestReview(await db.clozeReviews.where('cardId').equals(cardId).toArray());
   
   const nextReview = calculateNextReview(
     grade,

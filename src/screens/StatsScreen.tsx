@@ -319,12 +319,17 @@ function BackupSection({ isLight }: { isLight: boolean }) {
     const label = mode === 'replace' ? 'alle Daten ersetzt' : 'zusammengeführt';
     try {
       setStatus({ type: 'loading', message: mode === 'replace' ? 'Daten werden ersetzt…' : 'Daten werden zusammengeführt…' });
-      const result = mode === 'replace'
-        ? await restoreBackup(pendingBackup)
-        : await mergeBackup(pendingBackup);
+      const describe = (r: import('../core/backup').ImportResult) => `${r.decks} Decks, ${r.cards} Karten, ${r.reviews} Karten-, ${r.quizReviews} Quiz- und ${r.clozeReviews} Lückentext-Reviews`;
+      let message: string;
+      if (mode === 'replace') {
+        message = `Erfolgreich ${label}: ${describe(await restoreBackup(pendingBackup))}.`;
+      } else {
+        const {added, skipped, separateDecks} = await mergeBackup(pendingBackup);
+        message = `Neu: ${describe(added)}. Bereits enthalten: ${describe(skipped)}.`;
+        if (separateDecks) message += ` ${separateDecks} gleichnamige Decks separat erhalten.`;
+      }
       setPendingBackup(null);
       setConfirmReplace(false);
-      const message = `Erfolgreich ${label}: ${result.decks} Decks, ${result.cards} Karten, ${result.reviews} Karten-, ${result.quizReviews} Quiz- und ${result.clozeReviews} Lückentext-Reviews.`;
       setStatus({ type: 'success', message });
       if (mode === 'replace') {
         // Remount settings consumers immediately rather than leaving stale state active.
@@ -418,7 +423,7 @@ function BackupSection({ isLight }: { isLight: boolean }) {
                 </>
               ) : (
                 <>
-                  <p className={`text-xs ${textSecondary}`}>Zusammenführen fügt Decks und Karten erneut hinzu, auch bei gleicher Datei. Einstellungen bleiben unverändert.</p>
+                  <p className={`text-xs ${textSecondary}`}>Zusammenführen überspringt identische Inhalte und ergänzt eindeutig zuordenbare Lernfortschritte. Abweichende oder nicht eindeutig zuordenbare Decks bleiben separat. Einstellungen bleiben unverändert.</p>
                   <div className="flex flex-col gap-2 sm:flex-row">
                     <button disabled={busy} onClick={() => handleRestore('replace')} className="flex items-center gap-1.5 flex-1 justify-center bg-red-500/80 hover:bg-red-500 text-white font-bold min-h-11 px-2 py-2.5 rounded-xl text-xs disabled:opacity-50">
                       <RotateCcw size={13} /> Alles ersetzen

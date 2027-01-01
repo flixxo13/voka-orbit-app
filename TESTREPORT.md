@@ -2,6 +2,26 @@
 
 Statuskonvention V4: PASS (benanntes Kriterium erfüllt), FAIL (Test/Beleg zeigt Abweichung), BLOCKED (Voraussetzung fehlt), UNTESTED (nicht geprüft), N/A (nicht anwendbar). Ein statischer CODE-Befund ist kein Browser-/Geräte-PASS. Keine Abnahme durch reine Dokumentation. Sammlung tatsächlicher Nachweise und noch offener Tests; aktive Befunde/Abnahmen siehe [ROADMAP.md](ROADMAP.md).
 
+## Etappe 2.1c – konservativer Merge und aktueller Review
+
+Basis `6679e1ba434e5252a24299047c1bf305fecb431e`. Node 24, Chromium 158, Loopback-/synthetische Daten, 360×800 CSS-px, Touch/mobile emuliert. Wiederholung der Backup-/Rollback-Tests aus 2.1a+b, ohne Schema- oder Paketversion zu ändern.
+
+| Test | Befehl / Ergebnis | Status |
+|---|---|---|
+| DAT-M01 | `npm run test:backup`: 41/41 (26 Format, 13 Merge, 2 Review-State); exakte strukturelle Gleichheit trotz anderer IDs/Feldreihenfolge, Mehrfach-/Konfliktfälle, verschiedene Sprachen, Mehrfachereignisse, keine Eingabemutation | PASS |
+| DAT-M02 | `scripts/backup-browser-smoke.py`: fünf echte IDB-Tabellen, zweimal identischer Import fügt null Datensätze hinzu, exakter Snapshotvergleich inklusive Settings; neuer Review in jedem Modus zugeordnet, erneut null | PASS |
+| DAT-M03 | Gleichnamiges anders befülltes Deck bleibt separat, anschließender Wiederholungsimport unverändert; mehrere identische Deck-/Karteninhalte und Review-Zeitkonflikte im Pure-Test | PASS |
+| DAT-M04 | Künstliche Schreib-/Quota-/Commit-Fehler, Restore-/Merge-Rollback, ungültige Quelle; zwei parallele identische Merge-Transaktionen nur einmal eingefügt, künstlicher lokaler Orphan blockiert Merge ohne Änderung | PASS |
+| DAT-M05 | 360-px-UI identischer Merge meldet 0 neue Decks/Karten; Export v3/Legacy-Warnung, Restore-Bestätigung, ungültige Datei und v2-Reload erneut erfolgreich | PASS |
+| DAT-M06 | Synthetische Karten mit altem fälligen und neuerem nicht fälligen Review: alle drei echten Due-Queries liefern keine Karte. Quiz-/Cloze-Schreiben verwendet neueren Intervallwert (7×2,5=17,5), alter Datensatz bleibt unverändert. Klassische Submit-Auswahl und Statistikdetails nutzen denselben Selector; deren komplette UI-Interaktion nicht separat neu getestet. | PASS (Core) |
+| DAT-M07 | `npm run lint`, `npm run build`, `npm run test:pwa` | PASS |
+
+Build: JS 1082.01 kB (gzip 322.88), CSS 123.89 kB (gzip 22.21), 18 eindeutige PWA-Precache-Einträge (1317.03 KiB). Bestehende Chunk->500-kB-Warnung bleibt. Keine App-Abhängigkeit, keine Netzwerkfunktion neu. Kein echter Gerätetest oder Performance-Nachweis.
+
+**Identitätsvertrag:** Deck-Metadaten inklusive Sprache, Name, Erstellzeit, Aktivzustand und zusätzliche JSON-Felder plus exakte Karteninhalte (inkl. Erstellzeit/Beispielen), unabhängig von lokalen IDs und Reihenfolge. Eindeutige Karten erhalten fehlende Review-Multimengen je Modus (maximale beobachtete Anzahl identischer Ereignisse); abweichende Review-Payloads zum selben Zeitpunkt bleiben lieber in separatem Deck. Mehrdeutige Gruppen matchen nur vollständige Graphen eins zu eins, sonst erhalten sie eine Kopie. Kein Case-folding oder Text-Ähnlichkeitsmerge, keine Überschreibung/Löschung vorhandener Datensätze, Einstellungen bleiben unverändert. Wiederholungsimport ist für unveränderten Datenstand idempotent, kein allgemeiner Sync bei zwischenzeitlichem Umbenennen/Editieren. Bereits duplizierte Daten werden nicht zusammengelegt. Abweichende lokale Aktivzustände können getrennte Kopien erzeugen. Bei älteren Backups ohne globale IDs bleibt echte Herkunft unbekannt; identische Inhalte werden als gleich behandelt, nicht als Herkunftsbeweis. Identischer Zeitstempel im aktuellen Review wird deterministisch über größere lokale ID entschieden; Konflikte aus bestehenden Daten werden nicht gelöscht.
+
+**Ressourcen/Restarbeit:** Zusammenführungsplanung linear in Datensätzen plus Sortierung der Karten-/Review-Schlüssel; vollständige lokale Daten werden für den Vergleich gelesen. Bulk-Insert pro Tabelle, kein per-Zeile-Add mehr. Gesamtgrenze 200.000 Datensätze vor Schreiben; Exportgrenze 32 MiB bleibt, kombinierte Dateigröße durch Merge nicht garantiert. Große Datenmengen/ältere Geräte ungemessen, keine vollständige Crash-Atomicity für Restore über zwei Speicher, keine allgemeine Multi-Tab-Freigabe. Andere Zähler, Lernmodus-Abbruch, XP und Scheduler-Formeln bleiben separat.
+
 ## Etappen 2.1a+b – Backup v3 und Restore
 
 Basis `4b0a1e2c9d07041162b2835b4ec95d316b0e0e6c`, 2027-01-01. Keine Paket- oder DB-Schemaänderung. Node 24, Chromium 158, Python Playwright, isolierte Loopback-Origin und Browserkontext (360×800 CSS-px, Touch/mobile emuliert), ausschließlich künstliche Fixtures.

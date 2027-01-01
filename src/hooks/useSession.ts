@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { db, type Card, type Review } from '../core/storage-local';
 import { calculateNextReview } from '../core/fsrs';
 import { getDueCards } from '../core/session';
+import { latestReview } from '../core/review-state';
 
 export function useSession(deckId?: number | null) {
   const [sessionCards, setSessionCards] = useState<Card[]>([]);
@@ -67,7 +68,7 @@ export function useSession(deckId?: number | null) {
     if (!card || !card.id) return;
 
     // Get existing review or create new
-    const existingReview = await db.reviews.where('cardId').equals(card.id).first();
+    const existingReview = latestReview(await db.reviews.where('cardId').equals(card.id).toArray());
     
     const { nextInterval, nextEase, nextDueAt } = calculateNextReview(
       grade,
