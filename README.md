@@ -6,13 +6,18 @@ VokaOrbit ist ein moderner Vokabeltrainer, der komplett offline funktioniert und
 
 1. **Abhängigkeiten installieren:**
    ```bash
-   npm install
+   npm ci
    ```
 
 2. **Entwicklungsserver starten:**
    ```bash
    npm run dev
    ```
+   Standardadresse: `http://localhost:3000`.
+
+   TypeScript-Prüfung: `npm run lint`. Produktionsbuild: `npm run build`, anschließend `npm run preview`. Der Preview-Server kann eine andere Origin verwenden; lokale Lerndaten sind an die Browser-Origin gebunden.
+
+   Entwicklungsstand, Testnachweise und nächste Etappe: [CONTEXT.md](CONTEXT.md).
 
 3. **PWA nutzen:**
    Die App ist als Progressive Web App (PWA) konzipiert. Nach dem ersten Laden im Browser kann sie über das "Installieren"-Icon (meist in der Adressleiste) als App auf dem Desktop oder Smartphone gespeichert werden und funktioniert danach komplett ohne Internetverbindung.

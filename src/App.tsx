@@ -233,7 +233,7 @@ export default function App() {
             <div className="flex items-center justify-around w-full max-w-2xl mx-auto px-2 py-2">
               <NavButton icon={<LayoutGrid size={22} />} label="Orbit" active={screen === 'decks'} onClick={goHome} />
               <NavDivider />
-              <NavButton icon={<Rocket size={22} />} label="Launch" active={screen === 'launch'} onClick={startGlobalReview} />
+              <NavButton icon={<Rocket size={22} />} label="Launch" active={false} onClick={startGlobalReview} />
               <NavDivider />
               <NavButton icon={<Brain size={22} />} label="Train" active={screen === 'train'} onClick={() => setScreen('train')} />
               <NavDivider />
