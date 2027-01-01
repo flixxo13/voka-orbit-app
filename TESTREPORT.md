@@ -2,6 +2,22 @@
 
 Statuskonvention V4: PASS (benanntes Kriterium erfüllt), FAIL (Test/Beleg zeigt Abweichung), BLOCKED (Voraussetzung fehlt), UNTESTED (nicht geprüft), N/A (nicht anwendbar). Ein statischer CODE-Befund ist kein Browser-/Geräte-PASS. Keine Abnahme durch reine Dokumentation. Sammlung tatsächlicher Nachweise und noch offener Tests; aktive Befunde/Abnahmen siehe [ROADMAP.md](ROADMAP.md).
 
+## Etappe 1.3c – echter Update-/Offline-Smoke-Test
+
+Basis `f6c053fbe99ffd548233c5277f79824651e7f4ff`, 2027-01-01. Alte Build-Quelle: 1.3a `4976faafdfe3e66e730e297d1483453bea844f99`, Git-Tree `1d32856f81dde30dc19958355955c339aa9f7f2b`; aus Git-Tree separat aufgebaut (npm-Abhängigkeiten vorhandenes node_modules, neuer Font unbenutzt im alten Build). Neuer Build aus 1.3b. Isolierter temporärer Python-Loopback-HTTP-Server mit wechselndem Dist-Verzeichnis und `Cache-Control: no-store`; keinerlei Produktionsdaten. Chromium 158.0.8127.0/Playwright, 360×800, Touch/DPR2 emuliert.
+
+Reproduzierbar mit Python Playwright, installierter Chromium-Binary und zwei vorhandenen Produktionsbuilds; z.B. `python scripts/pwa-update-smoke.py --old-dist /pfad/zu/1.3a/dist --new-dist dist --chromium-path /pfad/zu/chromium` (Flag `--serverless` nur für isolierte serverless Binary, wie hier getestet). Kein Python-/Browserpaket in App-Abhängigkeiten.
+
+| Test | Beleg / Ergebnis | Status |
+|---|---|---|
+| UPD-01 | Alte App mit Service-Worker-Controller auf neuer Origin; Profil und Testdeck über UI, dann Testkarte und ein Review jeder Art synthetisch per IndexedDB-Transaktion. Genau 1 Eintrag je aller fünf Tabellen und Testprofil. | PASS |
+| UPD-02 | Server schaltet auf neuen Stand, `registration.update()`, **controllerchange** abgewartet, neues Manifest (de, maskable), Reload zeigt neuen lokalen Font und Testdeck. Exakter Objektvergleich aller fünf Tabellen plus Settings unverändert. | PASS |
+| UPD-03 | Netzwerk im Browserkontext offline; Reload zeigt vorhandenes Testdeck; exakter Vergleich aller fünf Tabellen/Settings unverändert, navigator.onLine=false; keine JS-Seitenfehler. | PASS |
+| UPD-04 | Erste Testvariante ohne `controllerchange` prüfte Manifest allein und lud zu früh den Altstand (Font-Assertion FAIL). Testharness korrigiert, keine Produktänderung; erfolgreicher korrigierter Lauf und erneut erfolgreicher Lauf mit versioniertem Testskript. Update ist asynchron, nicht sofort bei Serverwechsel aktiv. | PASS (nach korrekter Aktivierungswartebedingung) |
+| UPD-05 | Echte Homescreen-Installation, Android-Update/Nutzerverhalten bei unterbrochener Netzverbindung, ältere Browser, weitere Cache-/Origin-Szenarien | UNTESTED |
+
+Keine Zusicherung, dass die bestehenden Backup-Pfade sicher sind; das Update hat das Schema nicht geändert. Neue Backupformate oder Migrationen benötigen separate Roundtrip-/Rollback-Tests. Der Desktop-Browser-Nachweis ersetzt keine reale Android-Gerätefreigabe. Die Nutzerentscheidung erlaubt weiteres Arbeiten an getrennten Risiken ohne zwingenden Gerätetest.
+
 ## Etappe 1.3b – lokale PWA-Assets und Font
 
 Basis `4976faafdfe3e66e730e297d1483453bea844f99`, 2027-01-01. Neu: Fontsource-Paket `@fontsource-variable/plus-jakarta-sans@6.0.2` (OFL-1.1, Original-Lizenz aus Paket in `public/licenses/plus-jakarta-sans-OFL.txt`; exakt gepinnter Lockfile-Integritätswert). App-Icon-SVG aus vorhandenem Header-Mark in `src/App.tsx`, PNG-Raster via isoliertem Chromium (192, 512 und 180 CSS-px, RGB). Vollflächiger Hintergrund; Ring und Planet innerhalb zentraler Maskable-Sicherheitszone. Keine UI-/DB-Logik geändert.

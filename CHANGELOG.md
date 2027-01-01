@@ -2,6 +2,11 @@
 
 Keine Produktversion/Freigabe durch diese Etappen-ID. Der Git-Commit ist die genaue Codebasis; der getestete Stand ist in [TESTREPORT.md](TESTREPORT.md) dokumentiert.
 
+## 2027-01-01 – Etappe 1.3c (Kandidat)
+- Reproduzierbaren optionalen Chromium-Update-Smoke-Test unter `scripts/pwa-update-smoke.py` ergänzt; keine neue App-Abhängigkeit, keine Änderungen an Runtime-/Schema-/Updatecode.
+- Build 1.3a auf isolierter Loopback-Origin mit Testdeck und Fixture in allen drei Review-Tabellen gestartet; aktivierten neuen Worker 1.3b nach `controllerchange` abgewartet. Update, Online-Reload und Offline-Reload mit unveränderten fünf Tabellen und Settings nachgewiesen. Nicht mit echter Homescreen-Installation/Android- oder Performance-Freigabe gleichsetzen.
+- Backup-Etappe vorgeplant: Formatänderung nicht als teilweise nicht importierbaren Export veröffentlichen; zunächst Vertrag/Fixtures, danach zusammenhängende Export-/Restore-Abnahme.
+
 ## 2027-01-01 – Etappe 1.3b (Kandidat)
 - Fehlende App-Icons aus bestehendem Header-Logo abgeleitet (lokales SVG, 192/512 PNG und Apple-Touch 180); 512 mit vollflächigem Hintergrund/Maskable-Purpose. Deutsches Manifest und dunkler Splash-Hintergrund. Keine Designänderung innerhalb der Lernscreens beabsichtigt.
 - Fontsource `@fontsource-variable/plus-jakarta-sans` exakt 6.0.2, normale/kursive variable Schrift lokal; OFL-1.1-Lizenz in `public/licenses/`. Keine anderen Abhängigkeitsversionen geändert; externer Google-Font und CSS-Importwarnung entfernt.

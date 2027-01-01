@@ -1,6 +1,6 @@
 # VokaOrbit – kumulative Entwicklungsroadmap
 
-Stand: 2027-01-01 · Basis: `4976faafdfe3e66e730e297d1483453bea844f99` (Etappe 1.3a). Diese Datei ist das einzige aktive Backlog. [CONTEXT.md](CONTEXT.md) enthält den aktuellen Projektvertrag, [TESTREPORT.md](TESTREPORT.md) die Nachweise. Alte Fachkonzepte bleiben unverändert und werden gezielt konsultiert. Ihre Aussagen über Markt, Implementierungsstand und externe Dienste sind keine aktuellen Nachweise.
+Stand: 2027-01-01 · Basis: `f6c053fbe99ffd548233c5277f79824651e7f4ff` (Etappe 1.3b). Diese Datei ist das einzige aktive Backlog. [CONTEXT.md](CONTEXT.md) enthält den aktuellen Projektvertrag, [TESTREPORT.md](TESTREPORT.md) die Nachweise. Alte Fachkonzepte bleiben unverändert und werden gezielt konsultiert. Ihre Aussagen über Markt, Implementierungsstand und externe Dienste sind keine aktuellen Nachweise.
 
 ## Reihenfolge und Abnahme
 
@@ -11,8 +11,8 @@ Stand: 2027-01-01 · Basis: `4976faafdfe3e66e730e297d1483453bea844f99` (Etappe 1
 | 1.2 | Dokumentation und Planung | Alle bisherigen Fachdateien referenziert; offene Befunde mit stabiler ID/Prüfmethode; keine Runtime-Änderung | Erledigt |
 | 1.3a | PWA-Konfiguration und Vertrauensgrenzen | Kein geheimer Client-Konfigurationswert, keine ungewollte Änderung der Origin/DB; Build/Manifest geprüft | Config-/Build-Test PASS |
 | 1.3b | Lokale Icons/Schrift, vollständiges Assetinventar | Kein fehlerhafter Manifest-/Icon-Pfad; lokale Schrift mit belegter Lizenz oder Systemfont-Fallback; keine ungewollten Netzwerkrequests | Asset-/Browser-Smoke PASS |
-| 1.3c | Offline-/Update-Prüfung | Frische Installation, Wiederöffnen ohne Netz, Update, Reload, bestehende Daten erhalten; Android-/Desktop-Abnahme; kein erzwungenes Cache-/Datenlöschen | Nächster Schritt |
-| 2.1a | Datenvertrag/Backup-Export | Alle 5 Tabellen + Settings erfasst; Versionierung und ältere Exporte kompatibel; Export als Testfixture nachvollziehbar | Offen |
+| 1.3c | Offline-/Update-Prüfung | Frische Installation, Wiederöffnen ohne Netz, Update, Reload, bestehende Daten erhalten; Android-/Desktop-Abnahme; kein erzwungenes Cache-/Datenlöschen | Browser-Update/Offline PASS; echte Installation/Geräte offen |
+| 2.1a | Datenvertrag/Backup-Export | Vertrag und Fixtures für alle 5 Tabellen + Settings; Versionierung und ältere Exporte; neuen Export erst mit kompatiblem Restore freischalten | Nächster Schritt |
 | 2.1b | Validierung/Restore | Parse, Typen, IDs, Referenzen, Schema, Grenzen vor Schreibvorgang; ungültiges Backup bewirkt keine destruktiven Änderungen; vollständiger Roundtrip | Offen |
 | 2.1c | Merge/Sicherung | Explizite Identitäts- und Konfliktregel (auch gleichnamige Decks), zweimal identischen Import ohne Duplikate; keine Fremdreferenz/Teilimporte; Wiederherstellung bei Fehler | Offen |
 | 2.2 | DB-Integrität | Karten-/Decklöschung inkl. aller drei Review-Tabellen transaktional; andere Decks bleiben unverändert; Alt-Orphans gesondert bewerten, nie ungefragt bereinigen | Offen |
@@ -36,7 +36,7 @@ Status `CODE` = im Code belegtes Problem, kein Laufzeittest; `PRÜFEN` = gemelde
 | VO-002 | P1 | Manifest referenziert fehlende Icons (`vite.config.ts`, kein `public/`) | 1.3b; Pfade und echte Manifest-Installation | Assets PASS; Geräteinstallation offen |
 | VO-003 | P1 | Externer Google-Font + CSS-Import-Warnung (`src/index.css`) | 1.3b; Build ohne CSS-Import-Warnung, lokale Schrift und Netzwerk-Smoke | PASS (Build/Browser); ältere Geräte offen |
 | VO-004 | P0 | `vite.config.ts` definiert `process.env.GEMINI_API_KEY` für Client-Build; kein aktiver Consumer in src belegt | 1.3a; entfernen falls ungenutzt; Test-Build mit Dummy-Key, kein Schlüssel im Client; kein realer Leak behauptet | Config-/Dummy-Build PASS |
-| VO-005 | P1 | Vollständiger Offline-Start, Update/Origin und PWA-Installierbarkeit nicht abgenommen | 1.3c; Browser offline/online und gleicher Origin-Test | PRÜFEN |
+| VO-005 | P1 | Vollständiger Offline-Start, Update/Origin und PWA-Installierbarkeit nicht abgenommen | 1.3c; Browser offline/online und gleicher Origin-Test | Browser-Smoke/Update PASS; Geräteinstallation und weitere Szenarien offen |
 | VO-006 | P0 | `backup.ts` v2 enthält keine `clozeReviews`; Restore lässt alte Cloze-Daten stehen | 2.1a/b; sämtliche Reviews vergleichen, ID-Kollisionen vermeiden, Altbackup-Hinweis | CODE |
 | VO-007 | P0 | Merge legt jedes Deck/Karte neu an, keine gemeinsame Transaktion, Fallback auf alte IDs | 2.1c; wiederholter Import, gleichnamige Decks, Teilfehler und Referenzen | CODE |
 | VO-008 | P0 | Backup-Validierung prüft Arrays, aber nicht Zeilen/IDs/Settings, Größe/Beziehungen; Settings-Restore außerhalb IDB-Transaktion | 2.1b; falsche Typen/FKs/Duplikate, Fehler zwischen IDB und LocalStorage; Recovery statt erfundener Cross-Storage-Atomarität | CODE |

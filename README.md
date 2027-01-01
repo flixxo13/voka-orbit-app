@@ -18,7 +18,7 @@ VokaOrbit ist ein Mobile-First-Vokabeltrainer mit Orbit-Design und lokaler Daten
    TypeScript-Prüfung: `npm run lint`. Produktionsbuild: `npm run build`, Asset-/Precache-Prüfung: `npm run test:pwa`, anschließend `npm run preview`. Der Preview-Server kann eine andere Origin verwenden; lokale Lerndaten sind an die Browser-Origin gebunden.
 
 3. **PWA nutzen:**
-   Die App ist als PWA konzipiert. Installation und Offline-Nutzung hängen vom Browser, einer geeigneten Origin und den noch offenen PWA-Prüfungen ab. Den Browser-Speicher nicht löschen und die Origin nicht ungeprüft wechseln: IndexedDB/LocalStorage enthalten die Lerndaten. Die Quell-`index.html` ist keine direkt per Datei-URL startbare Standalone-App. Der aktuelle Backup-Export hat bekannte Einschränkungen (siehe ROADMAP).
+   Die App ist als PWA konzipiert. Ein Offline-Reload und ein Update zwischen den Entwicklungsständen 1.3a/1.3b wurden in einem isolierten Desktop-Chromium erfolgreich geprüft. Installation und Offline-Nutzung hängen weiterhin vom Browser, einer geeigneten Origin und den noch offenen realen Geräteprüfungen ab. Den Browser-Speicher nicht löschen und die Origin nicht ungeprüft wechseln: IndexedDB/LocalStorage enthalten die Lerndaten. Die Quell-`index.html` ist keine direkt per Datei-URL startbare Standalone-App. Der aktuelle Backup-Export hat bekannte Einschränkungen (siehe ROADMAP).
 
 ## Erste Schritte
 
