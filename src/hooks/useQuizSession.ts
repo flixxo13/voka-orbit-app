@@ -35,8 +35,8 @@ export function useQuizSession(deckId?: number) {
 
   const submitAnswer = async (grade: number) => {
     const currentQuestion = questions[currentIndex];
-    if (!currentQuestion) return;
-    await submitQuizReview(currentQuestion.card.id!, grade);
+    if (!currentQuestion || !currentQuestion.card.id) throw new Error('Keine gültige Karte für die Bewertung.');
+    await submitQuizReview(currentQuestion.card.id, grade);
   };
 
   const nextQuestion = () => {

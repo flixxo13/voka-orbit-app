@@ -6,6 +6,7 @@ import { getDueCards } from '../core/session';
 export function useSession(deckId?: number | null) {
   const [sessionCards, setSessionCards] = useState<Card[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [attemptIndex, setAttemptIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionStats, setSessionStats] = useState({ 
     completed: 0, 
@@ -64,30 +65,23 @@ export function useSession(deckId?: number | null) {
 
   const submitReview = async (grade: number) => {
     const card = sessionCards[currentIndex];
-    if (!card || !card.id) return;
+    if (!card || !card.id) throw new Error('Keine gültige Karte für die Bewertung.');
+    await saveReview('reviews', card.id, grade);
 
-    try {
-      await saveReview('reviews', card.id, grade);
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Lernfortschritt konnte nicht gespeichert werden.');
-      return;
-    }
-
-    // Update session state
-    if (grade === 1) {
-      setSessionCards(prev => {
-        const cardToMove = prev[currentIndex];
-        const rest = prev.filter((_, i) => i !== currentIndex);
-        return [...rest, cardToMove];
-      });
-      // Do not increment currentIndex, so the next card drops into the same slot
-    } else {
-      setSessionStats(prev => ({ ...prev, completed: prev.completed + 1 }));
-      setCurrentIndex(prev => prev + 1);
-    }
+    // Database is already committed. This closure only changes the presentation.
+    return () => {
+      if (grade === 1) {
+        setSessionCards(prev => [...prev.filter((_, i) => i !== currentIndex), card]);
+      } else {
+        setSessionStats(prev => ({ ...prev, completed: prev.completed + 1 }));
+        setCurrentIndex(prev => prev + 1);
+      }
+      setAttemptIndex(prev => prev + 1);
+    };
   };
 
   return {
+    attemptIndex,
     currentCard: sessionCards[currentIndex] || null,
     isFinished: currentIndex >= sessionCards.length && sessionCards.length > 0,
     isLoading,

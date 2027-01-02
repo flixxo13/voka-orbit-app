@@ -2,6 +2,11 @@
 
 Keine Produktversion/Freigabe durch diese Etappen-ID. Der Git-Commit ist die genaue Codebasis; der getestete Stand ist in [TESTREPORT.md](TESTREPORT.md) dokumentiert.
 
+## 2027-01-02 – Etappe 3b.1 (Kandidat)
+- Bewertungsdaten in Learn/Quiz sofort speichern, erst nach bestätigtem Review XP/Streak und Feedback. Animationstimer dient nur zum Weiterblättern; synchroner Versuchs-Lock bis Abschluss der Präsentation. Erneute Anzeige derselben Karte setzt den Versuch zurück.
+- Grade-XP und fälliger Streak-Bonus in einem Settings-Schreibvorgang; bisherige Beträge, UTC-Tage, Scheduler und Nochmal-Requeue unverändert. Kein negativer Kontostand; tatsächliche Grade-XP bei zu wenig Guthaben oder Storage-Fehler in Verlauf/Badge. Hint-Einstieg nur nach erfolgreichem Abzug.
+- Fünf neue Pure-Tests, 59 kumulative Unit-Tests; Review/Settings liegen weiterhin in zwei Speichern. Prozessabbruch/Remount, Multi-Tab, echte UI/IDB sowie verbleibendes Hint-/Cloze-Verhalten offen. Keine Produktfreigabe.
+
 ## 2027-01-02 – Etappe 3a (Kandidat)
 - Ein synchroner Settings-Store pro Dokument, alle UI-Instanzen lesen denselben Snapshot. Schreiben vor Veröffentlichung, XP-Abzug liefert tatsächlichen Erfolg; Level auch nach Abzug/Streak-Bonus aus XP abgeleitet.
 - Bestehender LocalStorage-Key und Backupformat v3 bleiben; Teilsettings und unbekannte JSON-Felder erhalten, keine Schreiboperation beim Start. Defekte Daten werden nicht überschrieben; sichtbarer Speicherfehler. Bereits gespeicherte Fremdtab-Änderungen werden eingelesen, kein garantierter Mehrtab-Lock.

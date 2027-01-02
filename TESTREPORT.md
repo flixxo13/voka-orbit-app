@@ -2,6 +2,23 @@
 
 Statuskonvention V4: PASS (benanntes Kriterium erfüllt), FAIL (Test/Beleg zeigt Abweichung), BLOCKED (Voraussetzung fehlt), UNTESTED (nicht geprüft), N/A (nicht anwendbar). Ein statischer CODE-Befund ist kein Browser-/Geräte-PASS. Keine Abnahme durch reine Dokumentation. Sammlung tatsächlicher Nachweise und noch offener Tests; aktive Befunde/Abnahmen siehe [ROADMAP.md](ROADMAP.md).
 
+## Etappe 3b.1 – Bewertung vor Feedback (Kandidat)
+
+Basis `4ea04f43dd9ff1c293a29905ed0131a4fcf2c0f7`; synthetische Promises/Storage, keine echte IndexedDB/React-Laufzeit. Kein neues Paket oder Schema.
+
+| Test | Befehl / Abnahme | Status |
+|---|---|---|
+| ATT-01 | Save beginnt sofort, XP nach aufgelöstem Promise, doppelte Eingabe und doppeltes Weiterblättern gesperrt, neuer Versuch erst nach Transition | PASS |
+| ATT-02 | Save-Fehler: keine XP, kein Advance, Retry erlaubt | PASS |
+| ATT-03 | Review bestätigt, XP-Buchung wirft Fehler: Review wird nicht wiederholt | PASS |
+| ATT-04 | Grade-Werte unverändert, einmaliger Bonus und Level aus einem Settings-Write | PASS |
+| ATT-05 | Keine fiktiven XP bei unzureichendem Guthaben/Quota, kein negativer Kontostand | PASS |
+| ATT-R01 | `npm run test:attempt` 5/5, Settings 10/10, Backup 41/41, Integrität 3/3; zusammen 59 Tests, TypeScript, Build, PWA | PASS |
+| ATT-R02 | Reale Learn-/Quiz-UI: schnelle Rückkehr/Unmount während Save/Feedback, doppelter Tap/Swipe, dieselbe Restkarte nach Nochmal, DB-/Quota-Fehler, Restart | BLOCKED, Browser-Binary fehlt |
+| ATT-R03 | DAT-I02–05 und Android-/Mehrtab-Prüfung | BLOCKED/UNTESTED |
+
+Bewertungsversuch ist pro angezeigter Karte gesperrt, kein globaler Session-Lock; schneller Remount während Schreibvorgang, Prozessabbruch und parallele Tabs nicht abgenommen. Kein Replay- oder Resume-Contract. Review-Commit und XP-Schreibvorgang sind nicht crash-atomar. Historische Grade-XP und Streak-Bonus getrennt angezeigt (Grade-Verlauf ohne Bonus); XP-Gesamtstand enthält Bonus. Hint-Einstieg schützt den Abzug, übrige Hint-Bilanz und Cloze bleiben 3b.2; bestehende Review-Überschreibregel bleibt, keine vollständige Ereignishistorie für Tagesziele. Kein Schluss auf physische Geräteperformance aus Pure-Tests.
+
 ## Etappe 3a – gemeinsame Settings-Quelle (Kandidat)
 
 Basis `57c3117fcbfbe89ae632e45fc7018e28d37b2bf7`. Node 24, synthetischer Storage-Adapter; keine echten Lerndaten.

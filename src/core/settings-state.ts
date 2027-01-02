@@ -1,3 +1,4 @@
+import { failedReward, type ReviewReward } from './review-attempt';
 import { validateBackupSettings } from './backup-format';
 
 /* ============================================================
@@ -209,6 +210,23 @@ export function createSettingsStore(storage: StorageAdapter) {
         const xp = prev.xp + amount;
         return { next: { ...prev, xp }, result: getLevelData(xp).level > prev.level };
       }, false);
+    },
+    /** Book the existing signed review reward and positive-grade daily bonus together.
+     * Insufficient XP preserves the historical no-debit rule; report zero instead. */
+    bookReviewXP(delta: number, now = new Date()): ReviewReward {
+      if (!Number.isSafeInteger(delta)) return failedReward();
+      return transact<ReviewReward>(prev => {
+        const xpDelta = delta < 0 && prev.xp < -delta ? 0 : delta;
+        const today = now.toISOString().slice(0, 10);
+        const yesterday = new Date(now.getTime() - 86_400_000).toISOString().slice(0, 10);
+        const newDay = delta > 0 && prev.lastReviewDate !== today;
+        const streakBonus = newDay ? XP_REWARDS.DAILY_STREAK_BONUS : 0;
+        const next = newDay ? {
+          ...prev, lastReviewDate: today, streak: prev.lastReviewDate === yesterday ? prev.streak + 1 : 1,
+          xp: prev.xp + xpDelta + streakBonus,
+        } : xpDelta !== 0 ? { ...prev, xp: prev.xp + xpDelta } : prev;
+        return { next, result: { ok: true, xpDelta, streakBonus } };
+      }, failedReward());
     },
     spendXP(amount: number): boolean {
       if (!validAmount(amount)) return false;

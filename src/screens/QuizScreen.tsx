@@ -1,3 +1,4 @@
+import { createReviewAttempt } from '../core/review-attempt';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Brain, CheckCircle2, XCircle, ArrowRight, Trophy, RefreshCcw, ArrowLeft, Zap, ChevronUp, ChevronDown } from 'lucide-react';
@@ -10,7 +11,7 @@ interface QuizScreenProps {
 }
 
 export function QuizScreen({ deckId, onClose }: QuizScreenProps) {
-  const { settings, gainXP, spendXP, incrementStreak } = useSettings();
+  const { settings, bookReviewXP } = useSettings();
   const {
     currentQuestion,
     currentIndex,
@@ -29,7 +30,15 @@ export function QuizScreen({ deckId, onClose }: QuizScreenProps) {
   const [quizHistory, setQuizHistory] = useState<{ word: string, correct: boolean, xpDelta: number }[]>([]);
   const [showDetails, setShowDetails] = useState(false);
 
-  const reviewBusy=React.useRef(false);
+  const attempt = React.useRef(createReviewAttempt()).current;
+  const mounted = React.useRef(true);
+  const [reviewPending, setReviewPending] = useState(false);
+  const [rewardError, setRewardError] = useState(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  useEffect(() => { attempt.reset(); setRewardError(false); }, [currentIndex, isFinished, attempt]);
   const [reviewError,setReviewError]=useState<string|null>(null);
 
   const handleRestart = React.useCallback(() => {
@@ -39,38 +48,30 @@ export function QuizScreen({ deckId, onClose }: QuizScreenProps) {
   }, [restart]);
 
   const handleOptionClick = async (option: string) => {
-    if (selectedOption !== null || reviewBusy.current || !currentQuestion) return;
-    reviewBusy.current=true;
-    try {
-      await submitAnswer(option === currentQuestion.card.back ? 3 : 1);
-    } catch (error) {
-      setReviewError(error instanceof Error ? error.message : 'Lernfortschritt konnte nicht gespeichert werden.');
-      return;
-    } finally { reviewBusy.current=false; }
-
+    if (selectedOption !== null || attempt.isBusy() || !currentQuestion) return;
+    setReviewPending(true);
     const correct = option === currentQuestion.card.back;
-    setSelectedOption(option);
-    setIsCorrect(correct);
-    setShowResult(true);
-    
-    if (correct) {
-      gainXP(1);
-      incrementStreak();
-      setQuizHistory(prev => [...prev, { word: currentQuestion.card.front, correct: true, xpDelta: 1 }]);
-    } else {
-      spendXP(1);
-      setQuizHistory(prev => [...prev, { word: currentQuestion.card.front, correct: false, xpDelta: -1 }]);
-    }
-    
-    // Review was committed before displaying the result.
+    try {
+      const result = await attempt.submit(() => submitAnswer(correct ? 3 : 1), () => bookReviewXP(correct ? 1 : -1));
+      if (!result || !mounted.current) return;
+      setSelectedOption(option);
+      setIsCorrect(correct);
+      setShowResult(true);
+      setRewardError(!result.booking.ok);
+      setQuizHistory(prev => [...prev, { word: currentQuestion.card.front, correct, xpDelta: result.booking.xpDelta }]);
+    } catch (error) {
+      if (mounted.current) setReviewError(error instanceof Error ? error.message : 'Lernfortschritt konnte nicht gespeichert werden.');
+    } finally { if (mounted.current) setReviewPending(false); }
   };
 
   const handleNext = () => {
-    nextQuestion();
-    setSelectedOption(null);
-    setIsCorrect(null);
-    setShowResult(false);
-    setShowExample(false);
+    attempt.advance(() => {
+      nextQuestion();
+      setSelectedOption(null);
+      setIsCorrect(null);
+      setShowResult(false);
+      setShowExample(false);
+    });
   };
 
   // Animation variants
@@ -335,7 +336,7 @@ export function QuizScreen({ deckId, onClose }: QuizScreenProps) {
                   <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
                     isCorrect ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' : 'bg-pink-500/20 text-pink-300 border-pink-500/30'
                   }`}>
-                    {isCorrect ? '+1 XP' : '-1 XP'}
+                    {(quizHistory.at(-1)?.xpDelta ?? 0) > 0 ? '+' : ''}{quizHistory.at(-1)?.xpDelta ?? 0} XP
                   </span>
                 )}
               </div>
@@ -422,7 +423,7 @@ export function QuizScreen({ deckId, onClose }: QuizScreenProps) {
               transition={{ delay: idx * 0.05 }}
               whileTap={selectedOption === null ? { scale: 0.95 } : {}}
               onClick={() => handleOptionClick(option)}
-              disabled={selectedOption !== null}
+              disabled={selectedOption !== null || reviewPending}
               className={buttonClass}
             >
               <span className="text-base sm:text-lg leading-tight">{option}</span>
@@ -440,6 +441,9 @@ export function QuizScreen({ deckId, onClose }: QuizScreenProps) {
           );
         })}
       </div>
+
+      {rewardError && <p role="alert" className="text-sm text-amber-300">Bewertung gespeichert; XP konnten nicht gespeichert werden.</p>}
+      {reviewPending && <p role="status" className="text-xs text-white/60">Bewertung wird gespeichert…</p>}
 
       {/* Footer / Interaction Hint */}
       <div className="h-20 flex items-center justify-center mt-2">

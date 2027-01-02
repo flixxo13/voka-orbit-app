@@ -1,3 +1,4 @@
+import { createReviewAttempt, cardGradeXP } from '../core/review-attempt';
 import { useSession } from '../hooks/useSession';
 import { useSettings, XP_REWARDS, XP_COSTS } from '../hooks/useSettings';
 import { OrbitCard } from '../components/OrbitCard';
@@ -14,8 +15,8 @@ type LearnPhase = 'card' | 'hint';
 interface PendingXP { amount: number; label: string; key: number; isNegative?: boolean; isCombo?: boolean; isWarning?: boolean; isSummary?: boolean; }
 
 export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () => void }) {
-  const { settings, gainXP, spendXP, incrementStreak } = useSettings();
-  const { currentCard, isFinished, isLoading, error, sessionStats, submitReview, resetSession } = useSession(deckId);
+  const { settings, gainXP, spendXP, bookReviewXP } = useSettings();
+  const { currentCard, attemptIndex, isFinished, isLoading, error, sessionStats, submitReview, resetSession } = useSession(deckId);
 
   const [phase, setPhase] = useState<LearnPhase>('card');
   const [isFlipped, setIsFlipped] = useState(false);
@@ -27,10 +28,16 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
   const [sessionHistory, setSessionHistory] = useState<{ word: string, grade: number, xpDelta: number }[]>([]);
   const [showDetails, setShowDetails] = useState(false);
   const hintXpDeltaRef = useRef(0);
+  const attempt = useRef(createReviewAttempt()).current;
+  const mounted = useRef(true);
+  const [reviewPending, setReviewPending] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
   const gradeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    mounted.current = true;
     return () => {
+      mounted.current = false;
       if (gradeTimerRef.current) clearTimeout(gradeTimerRef.current);
     };
   }, []);
@@ -43,6 +50,9 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
 
   // Reset per card
   useEffect(() => {
+    attempt.reset();
+    setReviewPending(false);
+    setReviewError(null);
     setPhase('card');
     setIsFlipped(false);
     setHintsUsedThisCard(0);
@@ -50,7 +60,7 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
     hintXpDeltaRef.current = 0;
     setPendingXP([]); // Clear toasts on new card
     dragX.set(0);
-  }, [currentCard?.id]);
+  }, [currentCard?.id, attemptIndex, attempt]);
 
   // Reset session history when starting a new session
   useEffect(() => {
@@ -89,41 +99,29 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
 
   /* ── Grade a card ── */
   const handleGrade = useCallback(async (grade: 1 | 2 | 3 | 4) => {
-    let xpDelta = 0;
-    if (grade === 1) xpDelta = -2;
-    if (grade === 2) xpDelta = -1;
-    if (grade === 3) xpDelta = 1;
-    if (grade === 4) xpDelta = 2;
-
-    if (xpDelta > 0) {
-      gainXP(xpDelta);
-      incrementStreak();
-      showXP(xpDelta);
-    } else if (xpDelta < 0) {
-      spendXP(Math.abs(xpDelta));
-      showXP(Math.abs(xpDelta), '', true);
+    if (!currentCard || attempt.isBusy() || phase !== 'card') return;
+    if ((forceNochmal && grade !== 1) || (hintsUsedThisCard > 0 && grade > 2)) return;
+    setReviewPending(true);
+    setReviewError(null);
+    try {
+      const result = await attempt.submit(() => submitReview(grade), () => bookReviewXP(cardGradeXP(grade)));
+      if (!result || !mounted.current) return;
+      const { xpDelta, ok } = result.booking;
+      if (xpDelta !== 0) showXP(Math.abs(xpDelta), '', xpDelta < 0);
+      if (!ok) setReviewError('Bewertung gespeichert; XP konnten nicht gespeichert werden.');
+      setGradeFeedback({ grade, xpDelta });
+      setSessionHistory(prev => [...prev, { word: currentCard.front, grade, xpDelta }]);
+      // Only presentation is delayed. Leaving now cannot cancel the completed write.
+      gradeTimerRef.current = setTimeout(() => {
+        setGradeFeedback(null);
+        attempt.advance(result.saved);
+      }, 850);
+    } catch (error) {
+      if (!mounted.current) return;
+      setReviewPending(false);
+      setReviewError(error instanceof Error ? error.message : 'Bewertung nicht gespeichert. Bitte erneut versuchen.');
     }
-
-    setGradeFeedback({ grade, xpDelta });
-
-    // Track history
-    if (currentCard) {
-      setSessionHistory(prev => [...prev, {
-        word: currentCard.front,
-        grade,
-        xpDelta
-      }]);
-    }
-
-    if (gradeTimerRef.current) clearTimeout(gradeTimerRef.current);
-    gradeTimerRef.current = setTimeout(async () => {
-      setGradeFeedback(null);
-      setPhase('card');
-      setIsFlipped(false);
-      dragX.set(0);
-      await submitReview(grade);
-    }, 850);
-  }, [hintsUsedThisCard, gainXP, incrementStreak, showXP, submitReview, dragX]);
+  }, [currentCard, phase, forceNochmal, hintsUsedThisCard, attempt, bookReviewXP, showXP, submitReview]);
 
   /* ── Hint reveal complete → flip card, back to card phase ── */
   const handleRevealComplete = useCallback(() => {
@@ -165,6 +163,7 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
   /* ── Swipe-to-grade handler ── */
   const handleDragEnd = useCallback((_: unknown, info: { offset: { x: number } }) => {
     dragX.set(0);
+    if (attempt.isBusy()) return;
     if (Math.abs(info.offset.x) > 80) {
       if (info.offset.x < 0) {
         handleGrade(1);  // Swipe left = Nochmal
@@ -178,7 +177,7 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
         }
       }
     }
-  }, [handleGrade, dragX, forceNochmal, hintsUsedThisCard]);
+  }, [handleGrade, dragX, forceNochmal, hintsUsedThisCard, attempt]);
 
   /* ──────────────── LOADING ──────────────── */
   if (isLoading) {
@@ -375,6 +374,9 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
         </div>
       </div>
 
+      {reviewError && <p role="alert" className="text-sm text-amber-300">{reviewError}</p>}
+      {reviewPending && !gradeFeedback && !reviewError && <p role="status" className="text-xs text-white/60">Bewertung wird gespeichert…</p>}
+
       {/* ── Content ── */}
       <AnimatePresence mode="wait">
 
@@ -412,7 +414,7 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
               </motion.div>
 
               <motion.div
-                drag="x"
+                drag={reviewPending ? false : "x"}
                 dragConstraints={{ left: 0, right: 0 }}
                 dragElastic={0.12}
                 style={{ x: dragX, rotate: cardRotate }}
@@ -422,8 +424,8 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
                 <OrbitCard
                   card={currentCard}
                   isFlipped={isFlipped}
-                  onReveal={() => setIsFlipped(f => !f)}
-                  disableTapReveal={false}
+                  onReveal={() => { if (!attempt.isBusy()) setIsFlipped(f => !f); }}
+                  disableTapReveal={reviewPending}
                 />
               </motion.div>
             </div>
@@ -445,7 +447,7 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
                     forceNochmal ? btn.grade === 1 :
                     (hintsUsedThisCard === 0 || btn.grade <= 2)
                   ).map(btn => (
-                    <GradeBtn key={btn.grade} {...btn} onClick={() => handleGrade(btn.grade as 1|2|3|4)} />
+                    <GradeBtn key={btn.grade} {...btn} disabled={reviewPending} onClick={() => handleGrade(btn.grade as 1|2|3|4)} />
                   ))}
                 </motion.div>
               )}
@@ -463,8 +465,7 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
                   <motion.button
                     whileTap={{ scale: 0.95 }}
                     onClick={() => {
-                      if (settings.xp >= XP_COSTS.HINT_ENTRY) {
-                        spendXP(XP_COSTS.HINT_ENTRY);
+                      if (!attempt.isBusy() && spendXP(XP_COSTS.HINT_ENTRY)) {
                         showXP(XP_COSTS.HINT_ENTRY, 'Hint', true);
                         setHintsUsedThisCard(1);
                         setPhase('hint');
@@ -567,13 +568,14 @@ const GRADE_BUTTONS = [
   { grade: 4, label: 'Leicht',  icon: <Star size={18} className="fill-current" />, color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
 ] as const;
 
-function GradeBtn({ label, icon, color, onClick }: {
-  label: string; icon: React.ReactNode; color: string; onClick: () => void;
+function GradeBtn({ label, icon, color, onClick, disabled }: {
+  label: string; icon: React.ReactNode; color: string; onClick: () => void; disabled: boolean;
 }) {
   return (
     <motion.button
       whileTap={{ scale: 0.9 }}
       onClick={onClick}
+      disabled={disabled}
       className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-2xl border transition-all ${color}`}
     >
       {icon}
