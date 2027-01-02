@@ -15,6 +15,8 @@ export function ClozeScreen({ onClose }: ClozeScreenProps) {
     inputs,
     solved,
     hadError,
+    rows,
+    retryRow,
     showTranslation,
     showHints,
     setShowHints,
@@ -78,8 +80,8 @@ export function ClozeScreen({ onClose }: ClozeScreenProps) {
           <LogoAnimation scale={0.6} className="absolute" />
         </div>
         <div>
-          <h2 className="text-2xl font-black tracking-wider mb-2 text-glow-amber">LÜCKENTEXT ABGESCHLOSSEN</h2>
-          <p className="text-white/60">Super gemacht! Du hast alle Wörter fehlerfrei eingesetzt.</p>
+          <h2 className="text-2xl font-black tracking-wider mb-2 text-glow-amber">{isFinished ? 'LÜCKENTEXT ABGESCHLOSSEN' : 'KEINE VOLLSTÄNDIGE RUNDE'}</h2>
+          <p className="text-white/60">{isFinished ? 'Alle Wörter dieser Sitzung wurden bearbeitet und gespeichert.' : 'Derzeit steht keine vollständige Dreiergruppe bereit.'}</p>
         </div>
         <div className="flex flex-col gap-3 w-full max-w-xs mt-4">
           <button
@@ -121,6 +123,7 @@ export function ClozeScreen({ onClose }: ClozeScreenProps) {
         <AnimatePresence mode="popLayout">
           {currentBatch.map((item, index) => {
             const isSolved = solved[index];
+            const status = rows[index]?.status;
             const maskedSentence = maskSentence(item.sentence, item.targetWord);
             // Fallback wenn Regex wegen Sonderzeichen nicht matcht:
             const displaySentence = maskedSentence === item.sentence && item.targetWord 
@@ -169,7 +172,7 @@ export function ClozeScreen({ onClose }: ClozeScreenProps) {
                   <input
                     type="text"
                     value={inputs[index]}
-                    disabled={isSolved}
+                    disabled={status !== 'typing'}
                     onFocus={() => handleFocusScroll(index)}
                     onChange={(e) => handleTyping(index, e.target.value)}
                     placeholder={"• ".repeat(item.targetWord.length)}
@@ -187,6 +190,14 @@ export function ClozeScreen({ onClose }: ClozeScreenProps) {
                     </div>
                   )}
                 </div>
+
+                {status === 'saving' && <p role="status" className="mt-2 text-xs text-white/60">Bewertung wird gespeichert…</p>}
+                {status === 'failed' && (
+                  <div className="mt-2 space-y-2">
+                    <p role="alert" className="text-sm text-amber-300">{rows[index]?.error}</p>
+                    <button onClick={() => retryRow(index)} className="min-h-11 px-3 rounded-lg bg-white/10 text-sm text-white">Erneut speichern</button>
+                  </div>
+                )}
 
                 {/* Translation Display */}
                 <AnimatePresence>

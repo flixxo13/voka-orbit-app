@@ -2,6 +2,11 @@
 
 Keine Produktversion/Freigabe durch diese Etappen-ID. Der Git-Commit ist die genaue Codebasis; der getestete Stand ist in [TESTREPORT.md](TESTREPORT.md) dokumentiert.
 
+## 2027-01-02 – Etappe 3b.2 (Kandidat)
+- Cloze speichert jede gelöste Zeile unmittelbar mit ihrem bisherigen Grade 4/2; grüner Erfolg erst nach Commit. Bei Fehler Retry nur für die entsprechende Zeile, bereits bestätigte Zeilen bleiben bestehen. 900 ms nur für Rundenwechsel, Load-Fehler statt hängendem Spinner.
+- Hint-Bilanz enthält Einstieg, nur erfolgreich persistierte Kosten/Gutschriften, terminale Sperre und keine verzögerte Bilanz aus wechselndem Kartenstate. Wiederholte Orb-/Beispiel-Eingaben und späte Animationen gezielt abgefangen. Keine Bonus-/Kostenwert-Änderung, unzureichendes Guthaben beim Aufdecken lässt wie bisher keinen Abzug zu und erzwingt Nochmal, jetzt expliziter Hinweis.
+- Fünf neue synthetische Tests, insgesamt 64; echte UI/IDB/Android weiterhin nicht abgenommen. Dreiergruppen (1–2 Restkarten), Sprachfilter/Heuristik, visuelle Hint-Korrekturen und Wiederanlauf bei Prozessabbruch bleiben offen.
+
 ## 2027-01-02 – Etappe 3b.1 (Kandidat)
 - Bewertungsdaten in Learn/Quiz sofort speichern, erst nach bestätigtem Review XP/Streak und Feedback. Animationstimer dient nur zum Weiterblättern; synchroner Versuchs-Lock bis Abschluss der Präsentation. Erneute Anzeige derselben Karte setzt den Versuch zurück.
 - Grade-XP und fälliger Streak-Bonus in einem Settings-Schreibvorgang; bisherige Beträge, UTC-Tage, Scheduler und Nochmal-Requeue unverändert. Kein negativer Kontostand; tatsächliche Grade-XP bei zu wenig Guthaben oder Storage-Fehler in Verlauf/Badge. Hint-Einstieg nur nach erfolgreichem Abzug.

@@ -1,3 +1,4 @@
+import { createHintLedger } from '../core/hint-ledger';
 import { createReviewAttempt, cardGradeXP } from '../core/review-attempt';
 import { useSession } from '../hooks/useSession';
 import { useSettings, XP_REWARDS, XP_COSTS } from '../hooks/useSettings';
@@ -5,7 +6,7 @@ import { OrbitCard } from '../components/OrbitCard';
 import { OrbitHintSystem } from '../components/FloatingHints';
 import { GradeFeedback } from '../components/GradeFeedback';
 import { XPToast } from '../components/XPBar';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'motion/react';
 import { ArrowLeft, Star, Rocket, Check, X, FastForward, Zap, Info, ChevronDown, ChevronUp } from 'lucide-react';
 import { LogoAnimation } from '../components/LogoAnimation';
@@ -15,7 +16,7 @@ type LearnPhase = 'card' | 'hint';
 interface PendingXP { amount: number; label: string; key: number; isNegative?: boolean; isCombo?: boolean; isWarning?: boolean; isSummary?: boolean; }
 
 export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () => void }) {
-  const { settings, gainXP, spendXP, bookReviewXP } = useSettings();
+  const { settings, creditXP, spendXP, bookReviewXP, getSnapshot } = useSettings();
   const { currentCard, attemptIndex, isFinished, isLoading, error, sessionStats, submitReview, resetSession } = useSession(deckId);
 
   const [phase, setPhase] = useState<LearnPhase>('card');
@@ -27,7 +28,7 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
   const [pendingXP, setPendingXP] = useState<PendingXP[]>([]);
   const [sessionHistory, setSessionHistory] = useState<{ word: string, grade: number, xpDelta: number }[]>([]);
   const [showDetails, setShowDetails] = useState(false);
-  const hintXpDeltaRef = useRef(0);
+  const hintLedger = useMemo(createHintLedger, [currentCard?.id, attemptIndex]);
   const attempt = useRef(createReviewAttempt()).current;
   const mounted = useRef(true);
   const [reviewPending, setReviewPending] = useState(false);
@@ -57,7 +58,6 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
     setIsFlipped(false);
     setHintsUsedThisCard(0);
     setForceNochmal(false);
-    hintXpDeltaRef.current = 0;
     setPendingXP([]); // Clear toasts on new card
     dragX.set(0);
   }, [currentCard?.id, attemptIndex, attempt]);
@@ -83,19 +83,15 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
   }, []);
 
   const handleSpendXP = useCallback((amount: number, isWarning?: boolean): boolean => {
-    const ok = spendXP(amount);
-    if (ok) {
-      showXP(amount, '', true, false, isWarning);
-      hintXpDeltaRef.current -= amount;
-    }
+    const ok = mounted.current && hintLedger.book(-amount, () => spendXP(amount));
+    if (ok) showXP(amount, '', true, false, isWarning);
     return ok;
-  }, [spendXP, showXP]);
+  }, [spendXP, showXP, hintLedger]);
 
   const handleGainXP = useCallback((amount: number, label?: string, isCombo?: boolean) => {
-    gainXP(amount);
-    showXP(amount, label, false, isCombo, false);
-    hintXpDeltaRef.current += amount;
-  }, [gainXP, showXP]);
+    const ok = mounted.current && hintLedger.book(amount, () => creditXP(amount));
+    if (ok) showXP(amount, label, false, isCombo, false);
+  }, [creditXP, showXP, hintLedger]);
 
   /* ── Grade a card ── */
   const handleGrade = useCallback(async (grade: 1 | 2 | 3 | 4) => {
@@ -123,42 +119,30 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
     }
   }, [currentCard, phase, forceNochmal, hintsUsedThisCard, attempt, bookReviewXP, showXP, submitReview]);
 
-  /* ── Hint reveal complete → flip card, back to card phase ── */
-  const handleRevealComplete = useCallback(() => {
-    setTimeout(() => {
-      const delta = hintXpDeltaRef.current;
-      showXP(Math.abs(delta), 'Bilanz', delta < 0, false, false, true);
-    }, 600);
+  const finishHint = useCallback((forceAgain: boolean) => {
+    if (!mounted.current) return;
+    const delta = hintLedger.finish();
+    if (delta === null) return;
+    showXP(Math.abs(delta), 'Bilanz', delta < 0, false, false, true);
+    if (forceAgain) setForceNochmal(true);
     setIsFlipped(true);
     setPhase('card');
-  }, [showXP]);
+  }, [hintLedger, showXP]);
 
-  /* ── Hint Abort & Depleted ── */
+  const handleRevealComplete = useCallback(() => finishHint(false), [finishHint]);
+
   const handleAbortHint = useCallback((cost: number) => {
-    if (cost > 0) {
-      spendXP(cost);
-      showXP(cost, 'Aufgedeckt', true);
-      hintXpDeltaRef.current -= cost;
-    }
-    setTimeout(() => {
-      const delta = hintXpDeltaRef.current;
-      showXP(Math.abs(delta), 'Bilanz', delta < 0, false, false, true);
-    }, 600);
-    setForceNochmal(true);
-    setIsFlipped(true);
-    setPhase('card');
-  }, [spendXP, showXP]);
+    if (!hintLedger.isOpen() || !mounted.current) return;
+    const paid = cost <= 0 || hintLedger.book(-cost, () => spendXP(cost));
+    if (!paid) setReviewError(getSnapshot().storageError ? 'Aufdeckkosten konnten nicht gespeichert werden.' : 'Nicht genug XP für die Aufdeckkosten; kein Abzug.');
+    finishHint(true);
+  }, [hintLedger, spendXP, finishHint, getSnapshot]);
 
   const handleXpDepleted = useCallback(() => {
-    showXP(0, 'XP Leer!', true);
-    setTimeout(() => {
-      const delta = hintXpDeltaRef.current;
-      showXP(Math.abs(delta), 'Bilanz', delta < 0, false, false, true);
-    }, 600);
-    setForceNochmal(true);
-    setIsFlipped(true);
-    setPhase('card');
-  }, [showXP]);
+    if (!hintLedger.isOpen()) return;
+    setReviewError(getSnapshot().storageError ? 'XP konnten nicht gespeichert werden. Hint beendet.' : 'Nicht genug XP; Hint beendet.');
+    finishHint(true);
+  }, [hintLedger, finishHint, getSnapshot]);
 
   /* ── Swipe-to-grade handler ── */
   const handleDragEnd = useCallback((_: unknown, info: { offset: { x: number } }) => {
@@ -465,7 +449,8 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
                   <motion.button
                     whileTap={{ scale: 0.95 }}
                     onClick={() => {
-                      if (!attempt.isBusy() && spendXP(XP_COSTS.HINT_ENTRY)) {
+                      if (!attempt.isBusy() && hintLedger.start(XP_COSTS.HINT_ENTRY, () => spendXP(XP_COSTS.HINT_ENTRY))) {
+                        setReviewError(null);
                         showXP(XP_COSTS.HINT_ENTRY, 'Hint', true);
                         setHintsUsedThisCard(1);
                         setPhase('hint');
@@ -547,7 +532,7 @@ export function LearnScreen({ deckId, onBack }: { deckId?: number; onBack: () =>
               xp={settings.xp}
               soundEnabled={settings.soundEnabled}
               onSpendXP={handleSpendXP}
-              onGainXP={(amount, label) => { gainXP(amount); showXP(amount, label); }}
+              onGainXP={handleGainXP}
               onRevealComplete={handleRevealComplete}
               onAbortHint={handleAbortHint}
               onXpDepleted={handleXpDepleted}

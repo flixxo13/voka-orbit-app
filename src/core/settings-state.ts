@@ -204,6 +204,11 @@ export function createSettingsStore(storage: StorageAdapter) {
     setTheme: (theme: Settings['theme']) => updateSettings({ theme }),
     setProfile: (profile: UserProfile) => updateSettings({ profile }),
     toggleSound: () => transact(prev => ({ next: { ...prev, soundEnabled: !prev.soundEnabled }, result: true }), false),
+    /** Actual booking success, unlike gainXP which reports level-up. */
+    creditXP(amount: number): boolean {
+      if (!validAmount(amount) || amount === 0) return false;
+      return transact(prev => ({next: {...prev, xp: prev.xp + amount}, result: true}), false);
+    },
     gainXP(amount: number): boolean {
       if (!validAmount(amount) || amount === 0) return false;
       return transact(prev => {

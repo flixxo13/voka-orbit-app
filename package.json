@@ -13,7 +13,8 @@
     "test:backup": "node --import tsx --test tests/backup-format.test.ts tests/backup-merge.test.ts tests/review-state.test.ts",
     "test:integrity": "node --import tsx --test tests/integrity-report.test.ts",
     "test:settings": "node --import tsx --test tests/settings-state.test.ts",
-    "test:attempt": "node --import tsx --test tests/review-attempt.test.ts"
+    "test:attempt": "node --import tsx --test tests/review-attempt.test.ts",
+    "test:cloze-hint": "node --import tsx --test tests/cloze-hint.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "6.0.2",

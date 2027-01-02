@@ -2,6 +2,23 @@
 
 Statuskonvention V4: PASS (benanntes Kriterium erfüllt), FAIL (Test/Beleg zeigt Abweichung), BLOCKED (Voraussetzung fehlt), UNTESTED (nicht geprüft), N/A (nicht anwendbar). Ein statischer CODE-Befund ist kein Browser-/Geräte-PASS. Keine Abnahme durch reine Dokumentation. Sammlung tatsächlicher Nachweise und noch offener Tests; aktive Befunde/Abnahmen siehe [ROADMAP.md](ROADMAP.md).
 
+## Etappe 3b.2 – Cloze und Hint (Kandidat)
+
+Basis `f5bf6a2028c17a1fd574f5cd1e35efd0fdf40ec7`; synthetische Promises/Storage. Keine echte IndexedDB/React-Laufzeit.
+
+| Test | Befehl / Abnahme | Status |
+|---|---|---|
+| CH-01 | Einzelne Zeile sofort speichern, vor Commit kein Erfolgsstatus, parallele Eingabe blockiert | PASS |
+| CH-02 | Fehlgeschlagene Zeile gezielt erneut speichern, zuvor gelöste Zeilen und Grade bleiben erhalten | PASS |
+| CH-03 | Unvollständige Eingabe, leere Runde, verschiedene Commit-Reihenfolgen, bisheriges Grade-Verhalten | PASS |
+| CH-04 | Hint-Einstieg, erfolgreicher Abzug/Gutschrift, Doppeltap-Einstieg und terminale Sperre | PASS |
+| CH-05 | XP-Mangel/Quota-Fehler: tatsächliche Bilanz, kein fiktiver XP-Abzug oder -Gewinn | PASS |
+| CH-R01 | `npm run test:cloze-hint` 5/5, Attempt 5/5, Settings 10/10, Backup 41/41, Integrität 3/3; zusammen 64 Tests; Lint, Build, PWA | PASS |
+| CH-R02 | Reale UI/IDB, schneller Abbruch während/zwischen einzelnen Row-Writes, Wiederholung einer Zeile, Hint-Animationen und rasche Mehrfachtaps, Fehleranzeige | BLOCKED (Chromium-Binary fehlt) |
+| CH-R03 | DAT-I02–05, ATT-R02, Android S23/ältere Geräte | BLOCKED/UNTESTED |
+
+Cloze: erfolgreiche Einzelbewertungen bleiben beim Abbruch der Gruppe erhalten; laufende Writes bei Prozessabbruch, Remount oder parallelen Sessions sind nicht garantiert. Kein persistierter Session-Resume. Erfolgsstatus erst nach Store-Commit. Hint: Bilanz ist flüchtig, tatsächliche XP bleiben in LocalStorage; kein neuer Abrechnungsvertrag für abrupten Prozessabbruch. Einzelne Animations-/Touch-Sperren im Code, noch kein echter UI-Nachweis. Keine Änderung der Schedulerformel, Grade, Kosten, DB- oder Backupversion. Unicode-/Mehrwortfilter, Restgruppen, Deckwahl, visuelle Effekte und Schwachgeräteprofil nicht in diesem Schritt korrigiert.
+
 ## Etappe 3b.1 – Bewertung vor Feedback (Kandidat)
 
 Basis `4ea04f43dd9ff1c293a29905ed0131a4fcf2c0f7`; synthetische Promises/Storage, keine echte IndexedDB/React-Laufzeit. Kein neues Paket oder Schema.

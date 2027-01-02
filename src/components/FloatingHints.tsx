@@ -205,6 +205,8 @@ export function OrbitHintSystem({
   const [consecutiveWrong, setConsecutiveWrong] = useState(0);
   const [showSparks, setShowSparks] = useState(false);
   const hasTriggeredDoneRef = useRef(false);
+  const examplePaidRef = useRef(false);
+  const tappedOrbsRef = useRef(new Set<string>());
   const [deadOrbIds, setDeadOrbIds] = useState<string[]>([]);
   
   // Shake detection state
@@ -361,23 +363,28 @@ export function OrbitHintSystem({
 
   /* ── Reveal Example Sentence ── */
   const handleRevealExample = useCallback(() => {
+    if (hasTriggeredDoneRef.current || examplePaidRef.current) return;
     if (xp >= XP_COSTS.HINT_EXAMPLE_SENTENCE) {
       if (onSpendXP(XP_COSTS.HINT_EXAMPLE_SENTENCE)) {
+        examplePaidRef.current = true;
         setIsExampleRevealed(true);
       }
     } else {
+      hasTriggeredDoneRef.current = true;
       onXpDepleted();
     }
   }, [xp, onSpendXP, onXpDepleted]);
 
   /* ── Tap an orb ── */
   const handleTap = useCallback((orb: OrbData) => {
-    if (animatingOrbId !== null || isDone) return;
+    if (animatingOrbIdRef.current !== null || isDone || hasTriggeredDoneRef.current || tappedOrbsRef.current.has(orb.id)) return;
+    tappedOrbsRef.current.add(orb.id);
 
     const expected = cleanWord[nextBlankIdx];
     if (orb.letter === expected) {
       // ✅ Correct
       playTapSound(soundEnabled);
+      animatingOrbIdRef.current = orb.id;
       setAnimatingOrbId(orb.id);
       
       const newCorrect = consecutiveCorrect + 1;
@@ -452,6 +459,7 @@ export function OrbitHintSystem({
       // Spend XP, if it drops to 0 or below, abort
       const canAfford = onSpendXP(penalty, isWarning);
       if (!canAfford || xp - penalty <= 0) {
+        hasTriggeredDoneRef.current = true;
         onXpDepleted();
       } else {
         // Randomly reposition remaining orbs to prevent static learning
@@ -461,10 +469,13 @@ export function OrbitHintSystem({
         });
       }
     }
-  }, [animatingOrbId, isDone, cleanWord, nextBlankIdx, onSpendXP, onGainXP, onXpDepleted, consecutiveCorrect, consecutiveWrong, xp]);
+  }, [animatingOrbId, isDone, cleanWord, nextBlankIdx, onSpendXP, onGainXP, onXpDepleted, consecutiveCorrect, consecutiveWrong, xp, isSunEligible, totalLetters, soundEnabled]);
 
   /* ── Called when the comet animation completes ── */
-  const handleOrbAnimDone = useCallback(() => {
+  const handleOrbAnimDone = useCallback((orbId: string) => {
+    if (hasTriggeredDoneRef.current || animatingOrbIdRef.current !== orbId) return;
+    // Consume this exact animation once; delayed exit callbacks cannot advance again.
+    animatingOrbIdRef.current = null;
     playCorrectSound(soundEnabled);
     vibrateCorrect();
     const letter  = cleanWord[nextBlankIdx];
@@ -482,13 +493,16 @@ export function OrbitHintSystem({
       onGainXP(XP_REWARDS.HINT_COMPLETION_BONUS, 'Wort komplett!');
       onRevealComplete();
     } else {
+      tappedOrbsRef.current.clear();
       setDeadOrbIds([]);
       setPool(buildPool(word, nextIdx));
     }
-  }, [cleanWord, nextBlankIdx, filledLetters, totalLetters, word, onRevealComplete]);
+  }, [cleanWord, nextBlankIdx, filledLetters, totalLetters, word, onRevealComplete, onGainXP, soundEnabled]);
 
   /* ── Reveal all remaining letters (Abbruch) ── */
   const handleRevealAll = useCallback(() => {
+    if (hasTriggeredDoneRef.current || animatingOrbIdRef.current !== null) return;
+    hasTriggeredDoneRef.current = true;
     if (sunTimerRef.current) clearTimeout(sunTimerRef.current);
     setSunState('idle');
     setSunLevel(0);
@@ -795,7 +809,7 @@ export function OrbitHintSystem({
                   initial={{ scale: 1, opacity: 1, x: 0, y: 0 }}
                   animate={{ scale: 0.25, opacity: 0, x: targetX, y: 180 }}
                   transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-                  onAnimationComplete={handleOrbAnimDone}
+                  onAnimationComplete={() => handleOrbAnimDone(orb.id)}
                   style={{
                     position: 'absolute',
                     left: ZONES[orb.zone].x,
