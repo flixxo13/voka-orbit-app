@@ -1,99 +1,66 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../core/storage-local';
-import { latestReviewsByCard } from '../core/review-state';
+import { useEffect, useMemo, useState } from 'react';
+import { db, type Card } from '../core/storage-local';
+import { createLearningStatsInput, summarizeLearningStats, utcDayStart } from '../core/learning-stats';
 
-export function useStats(deckId?: number) {
-  const stats = useLiveQuery(async () => {
-    let allCards;
-    if (deckId) {
-      allCards = await db.cards.where('deckId').equals(deckId).toArray();
-    } else {
-      const activeDecks = await db.decks.filter(d => d.isActive !== false).toArray();
-      const activeIds = activeDecks.map(d => d.id).filter((id): id is number => id !== undefined);
-      allCards = await db.cards.where('deckId').anyOf(activeIds).toArray();
-    }
-    
-    const allReviews = await db.reviews.toArray();
-    const cardIds = new Set(allCards.map(c => c.id));
-    const deckReviews = allReviews.filter(r => cardIds.has(r.cardId));
-
-    const totalCards = allCards.length;
-    const reviewedCardIdsSet = new Set(deckReviews.map(r => r.cardId));
-    const totalReviewed = reviewedCardIdsSet.size;
-    const newCards = Math.max(0, totalCards - totalReviewed);
-
-    // Latest review per card for learning stages
-    const latestReviews = [...latestReviewsByCard(deckReviews).values()];
-
-    // Learning stages
-    const learning = latestReviews.filter(r => r.interval < 1).length;
-    const review = latestReviews.filter(r => r.interval >= 1).length;
-
-    // Retention (Average Grade)
-    const avgGrade = deckReviews.length > 0
-      ? deckReviews.reduce((acc, r) => acc + r.grade, 0) / deckReviews.length
-      : 0;
-
-    // Next due distribution
-    const now = Date.now();
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const todayMs = today.getTime();
-
-    const dueNow = latestReviews.filter(r => r.nextDueAt <= now).length;
-    const overdueCount = latestReviews.filter(r => r.nextDueAt < todayMs).length;
-    const totalDue = dueNow + newCards;
-    
-    // Decks info
-    const allDecks = await db.decks.toArray();
-    const activeDecks = allDecks.filter(d => d.isActive !== false);
-    
-    return {
-      totalCards,
-      newCards,
-      learning,
-      review,
-      totalReviewed,
-      avgGrade,
-      dueNow,
-      overdueCount,
-      totalDue,
-      activeDecksCount: activeDecks.length,
-      totalDecksCount: allDecks.length,
-      activeDecksNames: activeDecks.map(d => d.name),
-      lastUpdate: Date.now()
+// Time changes are not IndexedDB events. Refresh at most once a minute while
+// visible, and immediately on returning. Re-read the database only on a new UTC day
+// or a live-query invalidation; the minute update uses the compact cached input.
+function useStatsClock() {
+  const [now,setNow]=useState(Date.now);
+  useEffect(()=>{
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const update=()=>setNow(Date.now());
+    const visibility=()=>{
+      if(timer!==undefined)clearInterval(timer);
+      timer=undefined;
+      if(!document.hidden){update();timer=setInterval(update,60_000);}
     };
-  }, [deckId]);
-
-  return stats;
+    visibility();
+    document.addEventListener('visibilitychange',visibility);
+    window.addEventListener('focus',update);
+    return ()=>{
+      if(timer!==undefined)clearInterval(timer);
+      document.removeEventListener('visibilitychange',visibility);
+      window.removeEventListener('focus',update);
+    };
+  },[]);
+  return now;
 }
 
-export function useGlobalStats() {
-  return useStats();
-}
-
-export function useDetailedCardStats() {
-  return useLiveQuery(async () => {
-    const cards = await db.cards.toArray();
-    const reviews = await db.reviews.toArray();
-    const decks = await db.decks.toArray();
-    
-    const current = latestReviewsByCard(reviews);
-    const deckMap = new Map(decks.map(d=>[d.id,d]));
-    return cards.map(card => {
-      const review = card.id === undefined ? undefined : current.get(card.id);
-      const deck = deckMap.get(card.deckId);
-      return {
-        ...card,
-        review,
-        deckName: deck?.name || 'Unbekannt'
-      };
-    }).sort((a, b) => {
-      // Sort by next due date, then by creation date
-      if (a.review && b.review) return a.review.nextDueAt - b.review.nextDueAt;
-      if (a.review) return -1;
-      if (b.review) return 1;
-      return b.createdAt - a.createdAt;
+export function useStatsOverview(includeDetails=false) {
+  const now=useStatsClock();
+  const dayStart=utcDayStart(now);
+  const data=useLiveQuery(async()=>{
+    return db.transaction('r',[db.decks,db.cards,db.reviews,db.quizReviews,db.clozeReviews],async()=>{
+      const decks=await db.decks.toArray();
+      const keys: Pick<Card,'id'|'deckId'>[]=[];
+      const cards:Card[]=[];
+      const activeIds=new Set(decks.filter(d=>d.isActive!==false).map(d=>d.id));
+      await db.cards.each(c=>{
+        keys.push({id:c.id,deckId:c.deckId});
+        if(includeDetails&&activeIds.has(c.deckId))cards.push(c);
+      });
+      const collector=createLearningStatsInput(decks,keys,dayStart);
+      await db.reviews.each(r=>collector.addReview(r,'classic'));
+      await db.quizReviews.each(r=>collector.addReview(r,'quiz'));
+      await db.clozeReviews.each(r=>collector.addReview(r,'cloze'));
+      const input=collector.finish();
+      const names=new Map(decks.map(d=>[d.id,d.name]));
+      const detailed=includeDetails?cards.map(card=>({
+        ...card,review:card.id===undefined?undefined:input.latest.get(card.id),
+        deckName:names.get(card.deckId)??'Unbekannt',
+      })).sort((a,b)=>{
+        if(a.review&&b.review)return a.review.nextDueAt-b.review.nextDueAt;
+        if(a.review)return -1;
+        if(b.review)return 1;
+        return b.createdAt-a.createdAt;
+      }):undefined;
+      return {input,detailed};
     });
-  });
+  },[dayStart,includeDetails]);
+  return useMemo(()=>{
+    if(!data)return undefined;
+    return {...summarizeLearningStats(data.input,Date.now()),decks:data.input.decks,detailed:data.detailed};
+  },[data,now]);
 }

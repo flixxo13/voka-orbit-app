@@ -2,6 +2,24 @@
 
 Statuskonvention V4: PASS (benanntes Kriterium erfüllt), FAIL (Test/Beleg zeigt Abweichung), BLOCKED (Voraussetzung fehlt), UNTESTED (nicht geprüft), N/A (nicht anwendbar). Ein statischer CODE-Befund ist kein Browser-/Geräte-PASS. Keine Abnahme durch reine Dokumentation. Sammlung tatsächlicher Nachweise und noch offener Tests; aktive Befunde/Abnahmen siehe [ROADMAP.md](ROADMAP.md).
 
+## Etappe 3c – Kartenstatus und Tagesziel (Kandidat)
+
+Basis `a6c7d777d341a5d7d60c9d6f07246ae6ce84f691`; synthetische Review-Snapshots, kein echter DB-/Browser-Test.
+
+| Test | Befehl / Abnahme | Status |
+|---|---|---|
+| ST-01 | Neue Karten offen, nicht gelernt; globale aktive Decks, inaktive Einzelstatistik, fehlendes Deck ignoriert | PASS |
+| ST-02 | Vergessen nach älterem Erfolg, Neuester mit ID-Tie-Breaker, Grade-Durchschnitt, Fälligkeit | PASS |
+| ST-03 | 20/7/13, Duplikat über Modi und Again zählt als einmal bearbeitet, unabhängig von Fälligkeit | PASS |
+| ST-04 | UTC-Tagesgrenze, Zukunftsdatierung, Tagewechsel ohne fiktiven Nullstand während Neuladen | PASS |
+| ST-05 | Fälligkeit bei fortschreitender Uhr, Ziel aus/überschritten, leerer Bestand | PASS |
+| ST-06 | Neuberechnung aus gespeicherten Zeilen, Deaktivierung und Löschung, keine verwaisten Tageskarten | PASS |
+| ST-R01 | `npm run test:stats` 6/6; Cloze/Hint 5/5, Attempt 5/5, Settings 10/10, Backup 41/41, Integrität 3/3; zusammen 70; Lint, Build, PWA | PASS |
+| ST-R02 | Echte IDB-Transaktion/LiveQuery, Decktoggle, neue Bewertung, Reload/Import/Restore, Mitternacht und Sichtbarkeit, Ziel-Eingabe und Speicherfehler, 360 px | BLOCKED (Chromium-Binary fehlt) |
+| ST-R03 | Messung auf S23/schwächerer Hardware inklusive großer Datenbestände | UNTESTED |
+
+Tageszahl stammt aus erhaltenen Review-Zeilen, keine vollständige Lernereignishistorie; Restore/Merge kann datierte Zeilen einbringen, explizite Löschung vermindert Zahl. Keine erfundene Rückrechnung oder persistierter Sessionrest. UTC wie bisheriger Streak; Überfälligkeit relativ zur lokalen Mitternacht. Aktuelle klassische Lernphase bei Grade 1 oder Intervall unter einem Tag; andere Lernmodi beeinflussen Tagesaktivität, nicht diesen Kartenstatus. Offen = neu + fällig. Read-only Snapshot aus fünf Tabellen (alle Review-Tabellen gescannt, keine neuen Indizes), je Ansicht kompakte Kartenkeys und neueste klassische Reviews; Detailtexte nur in Statistik. Minutentimer nur sichtbar, DB-Neuladen bei UTC-Tageswechsel/LiveQuery-Invalidierung, keine garantierte Echtzeit auf Minutenebene oder bei suspendiertem Browser. Keine DB-/Backupversion geändert. Chunk-Warnung besteht weiter; keine Messung auf Geräten. UI- und Prozessabbruchtests bleiben offen.
+
 ## Etappe 3b.2 – Cloze und Hint (Kandidat)
 
 Basis `f5bf6a2028c17a1fd574f5cd1e35efd0fdf40ec7`; synthetische Promises/Storage. Keine echte IndexedDB/React-Laufzeit.

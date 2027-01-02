@@ -1,6 +1,6 @@
 # VokaOrbit – kumulative Entwicklungsroadmap
 
-Stand: 2027-01-02 · Basis: `f5bf6a2028c17a1fd574f5cd1e35efd0fdf40ec7` (Etappe 3b.1). Diese Datei ist das einzige aktive Backlog. [CONTEXT.md](CONTEXT.md) enthält den aktuellen Projektvertrag, [TESTREPORT.md](TESTREPORT.md) die Nachweise. Alte Fachkonzepte bleiben unverändert und werden gezielt konsultiert. Ihre Aussagen über Markt, Implementierungsstand und externe Dienste sind keine aktuellen Nachweise.
+Stand: 2027-01-02 · Basis: `a6c7d777d341a5d7d60c9d6f07246ae6ce84f691` (Etappe 3b.2). Diese Datei ist das einzige aktive Backlog. [CONTEXT.md](CONTEXT.md) enthält den aktuellen Projektvertrag, [TESTREPORT.md](TESTREPORT.md) die Nachweise. Alte Fachkonzepte bleiben unverändert und werden gezielt konsultiert. Ihre Aussagen über Markt, Implementierungsstand und externe Dienste sind keine aktuellen Nachweise.
 
 ## Reihenfolge und Abnahme
 
@@ -19,7 +19,7 @@ Stand: 2027-01-02 · Basis: `f5bf6a2028c17a1fd574f5cd1e35efd0fdf40ec7` (Etappe 3
 | 3a | Gemeinsame Settings-Quelle | Persistenz vor Veröffentlichung, synchroner XP-Abzug, abgeleitetes Level, Legacy-Daten und Speicherfehler geschützt | Pure-Tests PASS, UI/Browser offen |
 | 3b.1 | Karteikarten/Quiz: Review vor Feedback/XP | Speicherbestätigung vor Animation, Doppeltap-Sperre je Versuch/Weiterblättern, tatsächlicher XP-Abzug, Grade/Streak in einem Settings-Write | Pure-Tests PASS, UI/IDB offen |
 | 3b.2 | Cloze und Hint-Persistenz | Einzelbewertungen vor Feedback, gezielter Retry, tatsächliche Hint-Kosten und Gutschriften einschließlich Einstieg, kein Timer-Schreiben | Pure-Tests PASS, UI/IDB offen |
-| 3c | Tagesziel/Statistiken | Eindeutige Karten, Sessions und Fälligkeit getrennt zählen; Tageswechsel, Deckfilter und Reload | Offen |
+| 3c | Tagesziel/Statistiken | Eindeutige heute datierte Review-Karten, getrennt von Sessionlimit und Fälligkeit; konsistente klassische Zustände und Deckfilter, Ziel einstellbar | Pure-Tests PASS, UI/IDB offen; kein vollständiges Ereignisjournal |
 | 4 | Scheduler/Lernlogik | Regeln und Fixtures für alle vier Grades, Abbruch, Fälligkeit, Grenzen bei Wiederholungen; FSRS-Option mit Migrationsplan erst nach Vergleich | Offen |
 | 5 | Lernmodi | Karteikarten, Quiz, Cloze, Hints; Sprach-/Mehrwortfälle, eindeutige Antworten, kleine Decks, leere Sessions, negative Tests | Offen |
 | 6 | Mobile UX | Fehlerfreie Aufgabenpfade bei 360 CSS-px, Touch/Tastatur, sichere Navigation, Kontrast, Fokus, reduzierte Bewegung | Offen |
@@ -46,7 +46,7 @@ Status `CODE` = im Code belegtes Problem, kein Laufzeittest; `PRÜFEN` = gemelde
 | VO-009 | P0 | Alt-Löschung übersprang Cloze-Reviews und war nicht atomar; zentrale Transaktionen, geschützte Anlage-/Review-Pfade und read-only Diagnose implementiert | 2.2; drei Review-Tabellen, Fehler-Rollback, unbeteiligte Daten | DAT-I01 PASS; DAT-I02–05 BLOCKED |
 | VO-010 | P0 | Separate `useSettings()`-Instanzen in App/Learn/Quiz wurden durch einen Dokument-Store ersetzt; synchroner Return-Wert und Fehlerzustände | 3a; XP-Aufrufe, Level, Theme, Profil, Streak synchron und nach Reload | SET-01–10 PASS; Browser/UI, 3b-Feedback und echte Parallel-Tabs offen |
 | VO-011 | P0 | Review-Speicherung nach Animationstimer in Learn/Cloze; 3b.1 startet Learn/Quiz sofort und wartet vor Feedback; 3b.2 speichert gelöste Cloze-Zeilen einzeln vor Rundenanimation | 3b.1/.2; sofortiges Verlassen nach Bewertung, langsame/fehlerhafte DB, Doppeltap | ATT-01–05 und CH-01–05 PASS (Core); UI/IDB offen |
-| VO-012 | P1 | `useStats`: Due/Overdue und Detailansicht in 2.1c auf neuesten Review umgestellt; „gelernt“ bei später vergessener Karte unklar; Deck-Aktivstatus/Zähler abweichend gemeldet | 3; aktiv/inaktiv, neu/fällig/vergessen, 1 vs. mehrere Reviews, kein negativer Zähler | Teilweise DAT-M06 PASS; Statistik-UI und fachliche Zähler offen |
+| VO-012 | P1 | `useStats`: Due/Overdue und Detailansicht in 2.1c auf neuesten Review umgestellt; „gelernt“ bei später vergessener Karte unklar; Deck-Aktivstatus/Zähler abweichend gemeldet | 3; aktiv/inaktiv, neu/fällig/vergessen, 1 vs. mehrere Reviews, kein negativer Zähler | DAT-M06 und ST-01–06 PASS (Core); UI/IDB offen; keine Beherrschungsquote |
 | VO-013 | P1 | Again-Requeue vorhanden (`useSession`); wiederholte schwere Karten, Neustart, Streak-Länge 20, freiwilliges Lernen nicht fälliger Karten | 4; begrenzte Wiederholungen, definierte Zähler, Tages-/Session-Streak abgrenzen, Abbruch | PRÜFEN |
 | VO-014 | P1 | `fsrs.ts` ist eigener Interval-/Ease-Scheduler, kein vollständiges FSRS | 4; fachliche Vergleichstests, Kompatibilität, keine stille Umstellung | CODE |
 | VO-015 | P1 | Quiz-Optionen biased shuffle im Hook trotz Fisher-Yates im Core; doppelte Antwortwerte/kleine Decks möglich; Beispiele beim Wechsel prüfen | 5; eindeutige Optionen, korrekte Antwort genau einmal, Restart, Fehlerzustand | CODE/PRÜFEN |
@@ -82,9 +82,9 @@ Status `CODE` = im Code belegtes Problem, kein Laufzeittest; `PRÜFEN` = gemelde
 | [Marktanalyse_Planung/UI_UX.md](Marktanalyse_Planung/UI_UX.md), [strategic_analysis.md](strategic_analysis.md) | Historische Markt-/Strategie-Ideen; bei späterer Umsetzung aktualisiert verifizieren |
 | [ConnectionGuide/AI_MASTER_PROMPT.md](ConnectionGuide/AI_MASTER_PROMPT.md), [AI_WorkFlow.md](ConnectionGuide/AI_WorkFlow.md), [PROMPT_ENGINEERING_FOUNDATIONS.md](ConnectionGuide/PROMPT_ENGINEERING_FOUNDATIONS.md), [VokaOrbit_GuideLines.md](ConnectionGuide/VokaOrbit_GuideLines.md) | Workflow, Ideen, Altanforderungen; Supabase/Kotlin und `ConnectionGuide.txt` sind hier keine belegten Runtime-Anforderungen. V4 + aktueller Projektvertrag gelten vor veralteten Beispielplänen. |
 
-## Nächster Prüfblock nach 3b.2
+## Nächster Prüfblock nach 3c
 
-Vor Produktionsmerge: `scripts/integrity-browser-smoke.py` mit echtem IndexedDB sowie bisheriges `backup-browser-smoke.py` erneut ausführen. 2.2 bleibt Kandidat bis zur Laufzeitprüfung. 3a/3b.1/3b.2 sind unabhängig davon als Kandidaten umgesetzt. Danach 3c: getrennte Definition für Tagesziel und Sessionlimit; fachliche Spezifikation aus KONZEPTPRUEFUNG. Keine automatische Löschung vorhandener Orphans, kein behaupteter Recovery-Export. Sicherungen aus dem alten Stand behalten.
+Vor Produktionsmerge: `scripts/integrity-browser-smoke.py` mit echtem IndexedDB sowie bisheriges `backup-browser-smoke.py` erneut ausführen. 2.2 bleibt Kandidat bis zur Laufzeitprüfung. 3a/3b.1/3b.2/3c sind unabhängig davon als Kandidaten umgesetzt. Danach 4: Scheduler/Retry-Regeln und begrenzte Wiederholungen; fachliche Spezifikation aus KONZEPTPRUEFUNG. Keine automatische Löschung vorhandener Orphans, kein behaupteter Recovery-Export. Sicherungen aus dem alten Stand behalten.
 
 ## Abnahmerahmen für jede Etappe
 

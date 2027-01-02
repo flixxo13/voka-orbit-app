@@ -2,6 +2,12 @@
 
 Keine Produktversion/Freigabe durch diese Etappen-ID. Der Git-Commit ist die genaue Codebasis; der getestete Stand ist in [TESTREPORT.md](TESTREPORT.md) dokumentiert.
 
+## 2027-01-02 – Etappe 3c (Kandidat)
+- Einheitlicher Statistik-Snapshot: neue, lernende und in Wiederholung befindliche Karten aus jeweils neuester klassischer Bewertung. Vergessene Karte in Lernphase, nicht stillschweigend gelernt. Offen = neu + aktuell fällig. Ø Bewertung aus aktuellen Grades statt vermeintlicher Erfolgsquote; Detailansicht auf aktive Decks begrenzt, inaktive Decks weiterhin einzeln sichtbar.
+- Tagesziel zählt eindeutige vorhandene Karten mit heute datierter Bewertung über alle drei Modi, auch in deaktivierten Decks. Default 15 bleibt, Einstellung in Statistik (0 = deaktiviert). Nutzerszenario 20/7/13 als Test, Tagesziel kein Sitzungsdeckel. UTC passend zur bestehenden Streak-Datumsgrenze; Überfälligkeit weiterhin lokale Mitternacht.
+- Eine transaktionale Leseabfrage pro Ansicht statt zwei zusätzlichen Review-Abfragen pro Deck; kompakte Maps, sichtbarer Minutentakt aus Zwischensnapshot. Keine neue Bibliothek, keine Migration, keine erdachte Verlaufshistorie; bereits gelöschte/überschriebene Daten nicht wiederherstellbar. Import kann heutige datierte Zeilen ergänzen.
+- Sechs neue Pure-Tests, insgesamt 70. Geräte-/IDB-/UI-Abnahme weiterhin offen; keine Performance-Freigabe.
+
 ## 2027-01-02 – Etappe 3b.2 (Kandidat)
 - Cloze speichert jede gelöste Zeile unmittelbar mit ihrem bisherigen Grade 4/2; grüner Erfolg erst nach Commit. Bei Fehler Retry nur für die entsprechende Zeile, bereits bestätigte Zeilen bleiben bestehen. 900 ms nur für Rundenwechsel, Load-Fehler statt hängendem Spinner.
 - Hint-Bilanz enthält Einstieg, nur erfolgreich persistierte Kosten/Gutschriften, terminale Sperre und keine verzögerte Bilanz aus wechselndem Kartenstate. Wiederholte Orb-/Beispiel-Eingaben und späte Animationen gezielt abgefangen. Keine Bonus-/Kostenwert-Änderung, unzureichendes Guthaben beim Aufdecken lässt wie bisher keinen Abzug zu und erzwingt Nochmal, jetzt expliziter Hinweis.

@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../core/storage-local';
 import { useState, useRef } from 'react';
 import { addCardsToDeck, deleteDeckCascade } from '../core/data-integrity';
@@ -6,7 +5,10 @@ import { Plus, Book, Trash2, Edit2, X, List, Power, PowerOff, Import, LayoutGrid
 import { motion, AnimatePresence } from 'motion/react';
 import { PromptBuilder } from '../components/PromptBuilder';
 import { TextImport } from '../components/TextImport';
-import { useGlobalStats } from '../hooks/useStats';
+import { useStatsOverview } from '../hooks/useStats';
+import { DailyGoal } from '../components/DailyGoal';
+import type { CardCounts } from '../core/learning-stats';
+import type { Deck } from '../core/storage-local';
 
 /* ── Planet color slots ── */
 const PLANET_THEMES = [
@@ -23,8 +25,9 @@ export function DeckScreen({ onSelectDeck, onManageCards, requireProfile }: {
   onManageCards: (id: number) => void;
   requireProfile: (action: () => void) => void;
 }) {
-  const decks = useLiveQuery(() => db.decks.toArray());
-  const stats = useGlobalStats();
+  const overview = useStatsOverview();
+  const decks = overview?.decks;
+  const stats = overview?.global;
 
   const [activeTab, setActiveTab] = useState<'list' | 'import'>('list');
   const [showAddModal, setShowAddModal] = useState(false);
@@ -107,8 +110,8 @@ export function DeckScreen({ onSelectDeck, onManageCards, requireProfile }: {
         <div className="grid grid-cols-3 gap-3">
           {[
             { label: 'Aktiv', value: stats.activeDecksCount, color: 'text-violet-400' },
-            { label: 'Fällig', value: stats.totalDue, color: 'text-amber-400' },
-            { label: 'Gelernt', value: stats.totalReviewed, color: 'text-emerald-400' },
+            { label: 'Offen', value: stats.totalDue, color: 'text-amber-400' },
+            { label: 'Wdh.-Phase', value: stats.review, color: 'text-emerald-400' },
           ].map(s => (
             <div key={s.label} className="glass-card p-3.5 flex flex-col items-center text-center">
               <span className={`text-xl font-black ${s.color} leading-none`}>{s.value}</span>
@@ -117,6 +120,9 @@ export function DeckScreen({ onSelectDeck, onManageCards, requireProfile }: {
           ))}
         </div>
       )}
+
+      {stats && stats.totalCards > 0 && <p className="text-xs opacity-70">Offen = neu + fällig · aktive Decks (Karteikarten)</p>}
+      {overview && <DailyGoal reviewed={overview.todayReviewed} />}
 
       {/* ── Tab bar ── */}
       <div className="flex bg-white/5 p-1 rounded-2xl">
@@ -148,6 +154,7 @@ export function DeckScreen({ onSelectDeck, onManageCards, requireProfile }: {
               >
                 <PlanetDeckCard
                   deck={deck}
+                  counts={deck.id===undefined?undefined:overview?.byDeck.get(deck.id)}
                   themeIndex={i % PLANET_THEMES.length}
                   onClick={() => deck.isActive !== false && onSelectDeck(deck.id!)}
                   onDelete={() => { setOperationError(null); setConfirmDelete({ id: deck.id!, name: deck.name }); }}
@@ -294,35 +301,16 @@ export function DeckScreen({ onSelectDeck, onManageCards, requireProfile }: {
 }
 
 /* ── Planet Deck Card ── */
-function PlanetDeckCard({ deck, themeIndex, onClick, onDelete, onEdit, onAddCard, onManageCards, onToggleActive }: {
-  deck: any; themeIndex: number;
-  onClick: () => void; onDelete: () => void; onEdit: () => void;
-  onAddCard: () => void; onManageCards: () => void; onToggleActive: () => void;
+function PlanetDeckCard({ deck, counts, themeIndex, onClick, onDelete, onEdit, onAddCard, onManageCards, onToggleActive }: {
+  deck: Deck; counts?: CardCounts; themeIndex: number;
+  onClick: () => void; onDelete: () => void; onEdit: () => void; onAddCard: () => void; onManageCards: () => void; onToggleActive: () => void;
 }) {
   const theme = PLANET_THEMES[themeIndex];
-  const cardCount = useLiveQuery(() => db.cards.where('deckId').equals(deck.id).count(), [deck.id]);
-  
-  // Fällige Karten
-  const dueCount = useLiveQuery(async () => {
-    const now = Date.now();
-    const reviews = await db.reviews.where('nextDueAt').belowOrEqual(now).toArray();
-    const ids = reviews.map(r => r.cardId);
-    return db.cards.where('id').anyOf(ids).and(c => c.deckId === deck.id).count();
-  }, [deck.id]);
-
-  // Gelernte Karten (Karten mit Review, die in der Zukunft liegen)
-  const learnedCount = useLiveQuery(async () => {
-    const now = Date.now();
-    const reviews = await db.reviews.where('nextDueAt').above(now).toArray();
-    const ids = reviews.map(r => r.cardId);
-    return db.cards.where('id').anyOf(ids).and(c => c.deckId === deck.id).count();
-  }, [deck.id]);
-
-  const total = cardCount ?? 0;
-  const due = dueCount ?? 0;
-  const learned = learnedCount ?? 0;
+  const total = counts?.totalCards ?? 0;
+  const due = counts?.totalDue ?? 0;
+  const learned = counts?.review ?? 0;
   const isActive = deck.isActive !== false;
-  const pct = total > 0 ? Math.round(((total - due) / total) * 100) : 0;
+  const pct = counts?.progressPercent ?? 0;
   const circumference = 2 * Math.PI * 22;
 
   const firstLetter = deck.name ? deck.name.charAt(0).toUpperCase() : '?';
@@ -365,7 +353,7 @@ function PlanetDeckCard({ deck, themeIndex, onClick, onDelete, onEdit, onAddCard
               animate={{ scale: 1 }}
               className={`absolute -top-1 -right-2 px-1.5 py-0.5 rounded-full flex items-center justify-center shadow-xl border-2 border-[#0A0A2E] z-10 ${theme.badge}`}
             >
-              <span className="text-[9px] font-black uppercase tracking-wider whitespace-nowrap">{due} fällig</span>
+              <span className="text-[9px] font-black uppercase tracking-wider whitespace-nowrap">{due} offen</span>
             </motion.div>
           )}
         </div>
@@ -375,7 +363,7 @@ function PlanetDeckCard({ deck, themeIndex, onClick, onDelete, onEdit, onAddCard
           <h3 className="font-black text-white text-base truncate tracking-tight">{deck.name}</h3>
           <div className="flex flex-col mt-0.5">
             <span className="text-[10px] font-black text-white/40 uppercase tracking-wider">{deck.language}</span>
-            <span className="text-[10px] font-bold text-white/30 truncate mt-0.5">{total} Karten • {learned} gelernt</span>
+            <span className="text-[10px] font-bold text-white/30 truncate mt-0.5">{total} Karten • {learned} in Wiederholung</span>
           </div>
         </div>
       </div>

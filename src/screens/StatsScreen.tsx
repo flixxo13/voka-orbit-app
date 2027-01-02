@@ -1,4 +1,5 @@
-import { useGlobalStats, useDetailedCardStats } from '../hooks/useStats';
+import { useStatsOverview } from '../hooks/useStats';
+import { DailyGoal } from '../components/DailyGoal';
 import { db } from '../core/storage-local';
 import { inspectDataIntegrity, type IntegrityReport } from '../core/data-integrity';
 import { exportBackup, parseBackupFile, restoreBackup, mergeBackup } from '../core/backup';
@@ -10,8 +11,9 @@ import { useState, useRef, useEffect } from 'react';
 
 export function StatsScreen({ theme = 'dark', onToggleTheme }: { theme?: 'dark' | 'light'; onToggleTheme?: () => void }) {
   const isLight = theme === 'light';
-  const stats = useGlobalStats();
-  const detailedStats = useDetailedCardStats();
+  const overview = useStatsOverview(true);
+  const stats = overview?.global;
+  const detailedStats = overview?.detailed;
 
   if (!stats) return (
     <div className="flex items-center justify-center h-64">
@@ -25,8 +27,7 @@ export function StatsScreen({ theme = 'dark', onToggleTheme }: { theme?: 'dark' 
     { name: 'Wiederholen', value: stats.review, color: '#10B981' },
   ];
 
-  const retentionScore = Math.round((stats.avgGrade / 5) * 100);
-  const today = new Date();
+  const today = new Date(overview.now);
   today.setHours(0, 0, 0, 0);
   const todayMs = today.getTime();
 
@@ -59,23 +60,25 @@ export function StatsScreen({ theme = 'dark', onToggleTheme }: { theme?: 'dark' 
         </button>
       </div>
 
+      <DailyGoal reviewed={overview.todayReviewed} editable />
+      <p className="text-xs opacity-70">Kartenstatus: aktive Decks, klassischer Lernmodus.</p>
       {/* Bento Grid Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard 
           icon={<BookOpen className="text-orbit-purple" size={20} />}
           label="Gesamt Karten"
           value={stats.totalCards}
-          subValue={`${stats.totalReviewed} gelernt`}
+          subValue={`${stats.review} in Wiederholung`}
         />
         <StatCard 
           icon={<TrendingUp className="text-amber-500" size={20} />}
-          label="Erfolgsquote"
-          value={`${retentionScore}%`}
-          subValue="Basierend auf Noten"
+          label="Ø Bewertung"
+          value={stats.totalReviewed ? stats.avgGrade.toFixed(1) + "/4" : "–"}
+          subValue="Letzte Bewertung je Karte"
         />
         <StatCard 
           icon={<CheckCircle className="text-emerald-500" size={20} />}
-          label="Fällig"
+          label="Offen"
           value={stats.totalDue}
           subValue={`${stats.dueNow} Wiederholung${stats.overdueCount > 0 ? ` (${stats.overdueCount} überfällig)` : ''}, ${stats.newCards} Neu`}
         />
@@ -153,7 +156,7 @@ export function StatsScreen({ theme = 'dark', onToggleTheme }: { theme?: 'dark' 
       <div className="space-y-4">
         <h3 className="text-lg font-bold flex items-center gap-2">
           <Clock size={18} className="text-orbit-purple" />
-          Lern-Algorithmus Details
+          Lern-Algorithmus Details (aktive Decks)
         </h3>
         <div className="glass-card overflow-hidden">
           <div className="overflow-x-auto">
@@ -184,7 +187,7 @@ export function StatsScreen({ theme = 'dark', onToggleTheme }: { theme?: 'dark' 
                               Überfällig
                             </span>
                           ) : (
-                            <span className={card.review.nextDueAt <= Date.now() ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
+                            <span className={card.review.nextDueAt <= overview.now ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
                               {new Date(card.review.nextDueAt).toLocaleDateString('de-DE', { day: '2-digit', month: 'short' })}
                             </span>
                           )}
