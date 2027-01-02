@@ -18,7 +18,7 @@ import { Sun, Moon } from 'lucide-react';
 type Screen = 'decks' | 'launch' | 'learn' | 'quiz' | 'cloze' | 'train' | 'stats' | 'manage';
 
 export default function App() {
-  const { settings, levelData, setTheme, setProfile, hasProfile } = useSettings();
+  const { settings, storageError, levelData, setTheme, setProfile, hasProfile } = useSettings();
   const theme = settings.theme;
   const [screen, setScreen] = useState<Screen>('decks');
   const [activeDeckId, setActiveDeckId] = useState<number | null>(null);
@@ -178,6 +178,11 @@ export default function App() {
 
         {/* Main Content Area */}
         <main className="flex-1">
+          {storageError && (
+            <div role="alert" className="mx-4 mt-3 rounded-xl border border-amber-500/50 bg-amber-950 text-amber-100 px-3 py-2 text-sm">
+              {storageError}
+            </div>
+          )}
           <AnimatePresence mode="wait">
             {screen === 'manage' && manageDeckId ? (
               <motion.div key="manage" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: 0.25 }}>

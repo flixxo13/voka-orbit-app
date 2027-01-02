@@ -2,6 +2,22 @@
 
 Statuskonvention V4: PASS (benanntes Kriterium erfüllt), FAIL (Test/Beleg zeigt Abweichung), BLOCKED (Voraussetzung fehlt), UNTESTED (nicht geprüft), N/A (nicht anwendbar). Ein statischer CODE-Befund ist kein Browser-/Geräte-PASS. Keine Abnahme durch reine Dokumentation. Sammlung tatsächlicher Nachweise und noch offener Tests; aktive Befunde/Abnahmen siehe [ROADMAP.md](ROADMAP.md).
 
+## Etappe 3a – gemeinsame Settings-Quelle (Kandidat)
+
+Basis `57c3117fcbfbe89ae632e45fc7018e28d37b2bf7`. Node 24, synthetischer Storage-Adapter; keine echten Lerndaten.
+
+| Test | Befehl / Abnahme | Status |
+|---|---|---|
+| SET-01–02 | Defaults ohne Startschreiben, stabiler Snapshot, Legacy-Teilsettings und unbekannte Felder, abgeleitetes Level | PASS |
+| SET-03–04 | Zwei Observer, synchrone Rückgabe, Levelauf-/abstieg, unzulässige Beträge, kein Überziehen | PASS |
+| SET-05–06 | UTC-Tageswechsel, Streak-Bonus einmal pro Tag, Serienbruch, gemischte schnelle Änderungen, Reload über neuen Store | PASS |
+| SET-07–10 | Quota-Fehler, ungültige Rohdaten unverändert, externer geschriebener Zustand, Lesefehler/Recovery, ungültiges Update/XP-Overflow | PASS |
+| SET-R01 | `npm run test:settings` 10/10; `npm run test:backup` 41/41; `npm run test:integrity` 3/3; `npm run lint`, `npm run build`, `npm run test:pwa` | PASS |
+| SET-R02 | Echte Hook-/React-/Browser-Laufzeit, Reload und StorageEvent, XP-Header/Hint, Profil/Theme, Fehleranzeige; DAT-I02–05 erneut | BLOCKED (Chromium-Binary weiterhin fehlt) |
+| SET-R03 | Android S23/ältere Geräte, Leistungs- und Mehrtab-Test | UNTESTED |
+
+Build: JS 1089.40 kB (gzip 325.34), CSS 124.01 kB (gzip 22.23), 18 Precache-Einträge (1324.37 KiB). Bestehende >500-kB-Chunk-Warnung, keine Performance-Freigabe. Kein neues Paket, DB-Schema oder Backupformat. Prüfungen der Observer sind keine React-Laufzeitprüfung. Der Store publiziert erst nach erfolgreichem LocalStorage-Schreiben; Lesefehler schützen alte Rohdaten, solange diese nicht wieder gültig sind. Nicht erfasst: gleichzeitig schreibende Tabs, Prozessabbruch, Cross-Storage-Atomarität, vollständige XP-/Review-Reihenfolge, tatsächliche XP-Feedbackwerte bei fehlgeschlagenem Schreiben (3b). UTC-Tagesgrenze bleibt bewusst erhalten; lokale Tagesregel und Lernzielzähler in 3c. Keine Produktfreigabe.
+
 ## Etappe 2.2 – referenzielle Integrität (Kandidat)
 
 Basis `b027b01b84de30ec4e9588d25a19a01413e63cb2`. Node 24, keine Schema-/Paketversionsänderung. Alle Testfälle synthetisch; keine echten Lerndaten gelesen oder verändert.

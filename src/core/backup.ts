@@ -1,3 +1,4 @@
+import { SETTINGS_KEY } from './settings-state';
 import { db } from './storage-local';
 import type { Review } from './storage-local';
 import { planBackupMerge, type MergeResult } from './backup-merge';
@@ -5,7 +6,6 @@ import { BACKUP_VERSION, MAX_BACKUP_BYTES, MAX_RECORDS, backupCounts, parseBacku
 
 export type { VokaOrbitBackup, ImportResult } from './backup-format';
 export type { MergeResult } from './backup-merge';
-const SETTINGS_KEY = 'vokaorbit_settings_v2';
 const allTables = [db.decks, db.cards, db.reviews, db.quizReviews, db.clozeReviews];
 
 /** Complete snapshot, including all three review modes; one IndexedDB read transaction. */

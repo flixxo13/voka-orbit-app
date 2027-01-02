@@ -39,3 +39,8 @@ Arbeitsvertrag für die nächste Spezifikation (noch keine Änderung dieser Lern
 - Marktaussagen und Wirksamkeitsversprechen im Alttext sind nicht aktuell verifiziert; Lernziel, kleine Testfälle und Nutzerfeedback vor großem Designumbau.
 
 2.2 hat Anschlusswege vor Orphans geschützt, aber XP-Reihenfolge in Learn, Cloze-Batch-Atomarität, Datums-/Tageszielregeln und gemeinsame Settings-Quelle bleiben explizit offen.
+
+
+## Runde 3 – XP und gemeinsamer Zustand (Etappe 3a)
+
+`Design_System.md` Abschnitte 6 und 7.1 gelesen. Das Konzept benennt useSettings bereits als global, der bisherige Hook war jedoch komponentenlokal. 3a gleicht die Architektur an dieses Ziel an. Die dokumentierten nominalen Kartenbelohnungen 5/2/3 stimmen weder mit den bisherigen Konstanten 10/5/20 noch mit den tatsächlich im LearnScreen verwendeten Grades -2/-1/+1/+2 überein. Das ist eine fachliche Inkonsistenz, keine Freigabe zur Anpassung eines Werts. Quiz nutzt +1/-1, Hint-Kosten bleiben unverändert. Level-Abzug folgt weiterhin der bestehenden Formel aus Gesamt-XP (kein separates Lebenszeit-XP-System). Tagesgrenze bleibt UTC; lokale Tagesdefinition und Zeitwechsel gehören in 3c. Keine neue XP-Ökonomie, kein Eingriff in Animationen, keine zusätzlichen Bibliotheken. 3b muss echte Buchungserfolge von Level-Up unterscheiden, Fehlerfeedback prüfen und Review-Persistenz vor Animation/Belohnung sicherstellen. Spätere Balance erst nach Abgleich der Lernziele, der tatsächlichen Hint- und Grade-Regeln und den bisherigen Nutzerbeobachtungen.

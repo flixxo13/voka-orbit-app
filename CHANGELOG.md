@@ -2,6 +2,12 @@
 
 Keine Produktversion/Freigabe durch diese Etappen-ID. Der Git-Commit ist die genaue Codebasis; der getestete Stand ist in [TESTREPORT.md](TESTREPORT.md) dokumentiert.
 
+## 2027-01-02 – Etappe 3a (Kandidat)
+- Ein synchroner Settings-Store pro Dokument, alle UI-Instanzen lesen denselben Snapshot. Schreiben vor Veröffentlichung, XP-Abzug liefert tatsächlichen Erfolg; Level auch nach Abzug/Streak-Bonus aus XP abgeleitet.
+- Bestehender LocalStorage-Key und Backupformat v3 bleiben; Teilsettings und unbekannte JSON-Felder erhalten, keine Schreiboperation beim Start. Defekte Daten werden nicht überschrieben; sichtbarer Speicherfehler. Bereits gespeicherte Fremdtab-Änderungen werden eingelesen, kein garantierter Mehrtab-Lock.
+- Keine Änderung an XP-Beträgen, UTC-Tagesgrenze, SRS, täglichem Ziel oder Sessionlimit. XP-Feedback bei fehlgeschlagenem Schreiben und Reihenfolge Review/XP bleiben 3b.
+- Zehn neue synthetische Settings-Tests; echte Browser-/IDB-/Geräteabnahme weiterhin offen. Keine neuen Abhängigkeiten oder DB-Schemata.
+
 ## 2027-01-01 – Etappe 2.2 (Kandidat; Laufzeitabnahme offen)
 - Sichere gemeinsame Deck-/Kartenlöschung einschließlich aller Review-Modi, transaktionale Kartenanlage und Review-Parent-Check; Fehlertexte und Schutz vor Doppeltaps in betroffenen Modalen. Kein Schemawechsel.
 - Manuelle strukturelle Datenprüfung unter Stats; trennt fehlendes Deck, fehlende Karte und abhängige Reviews. Keine automatische Korrektur oder Löschung von Altbeständen.
